@@ -1,7 +1,7 @@
 /**
  * Optional Gemini API Integration for Traditional Tamil Palan & Pariharam Notes.
  * Runs strictly server-side when process.env.GEMINI_API_KEY is configured.
- * Offline Arcot Vakya Panchangam calculations never depend on this module.
+ * Offline Vakya Panchangam calculations never depend on this module.
  */
 
 import { GoogleGenAI } from "@google/genai";
@@ -33,7 +33,7 @@ export async function generateOptionalTamilInsight(
       .map((p) => `${p.tamilName}: ${p.rasiTamil} (${p.nakshatraTamil} ${p.padham})`)
       .join(", ");
 
-    const prompt = `நீங்கள் ஒரு பாரம்பரிய ஆற்காடு வாக்கிய பஞ்சாங்க ஜோதிடர். கீழே உள்ள ஜாதக விவரங்களுக்கு பொதுவான பலன்கள் மற்றும் எளிய ஆன்மீக பரிகாரங்களைத் தமிழில் சுருக்கமாகவும் மரியாதையுடனும் வழங்கவும்.
+    const prompt = `நீங்கள் ஒரு பாரம்பரிய வாக்கிய பஞ்சாங்க ஜோதிடர். கீழே உள்ள ஜாதக விவரங்களுக்கு பொதுவான பலன்கள் மற்றும் எளிய ஆன்மீக பரிகாரங்களைத் தமிழில் சுருக்கமாகவும் மரியாதையுடனும் வழங்கவும்.
 
 பெயர்: ${jathagam.input.name}
 தமிழ் ஆண்டு & மாதம்: ${jathagam.calendar.tamilYear.tamil} (${jathagam.calendar.tamilMonth.tamil} ${jathagam.calendar.tamilDay})

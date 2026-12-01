@@ -1,5 +1,5 @@
 /**
- * Arcot Vakya Panchangam (ஆற்காடு வாக்கிய பஞ்சாங்கம்) Calculation Engine
+ * Vakya Panchangam (வாக்கிய பஞ்சாங்கம்) Calculation Engine
  * Produces Panchangam limbs, Lagnam, Rasi & Navamsa charts, Paadhasaram,
  * Ashtavargam & Sarvashtavargam (337 parals), and full Vimshottari Dasa-Bukthi timeline.
  */
@@ -905,7 +905,7 @@ function computeMuhurtham(
 }
 
 /**
- * Main Arcot Vakya Panchangam Jathagam Calculation Entry Point.
+ * Main Vakya Panchangam Jathagam Calculation Entry Point.
  */
 export function calculateVakyaJathagam(input: BirthInput): JathagamResult {
   const tz = input.tzOffsetHours ?? 5.5;

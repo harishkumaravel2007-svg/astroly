@@ -1,5 +1,5 @@
 /**
- * Arcot Vakya Panchangam — 60 Tamil Years Cycle, Months, Ayanam, Rithu,
+ * Vakya Panchangam (வாக்கிய பஞ்சாங்கம்) — 60 Tamil Years Cycle, Months, Ayanam, Rithu,
  * Traditional Eras, and Solar / Sunrise / Udhayathi Nazhigai Helpers.
  */
 
@@ -296,7 +296,7 @@ export function toJulianDayUT(
 }
 
 /**
- * Vakya / Lahiri-aligned Ayanamsa (Chitra Paksha / Arcot Vakya epoch).
+ * Vakya Ayanamsa (Chitra Paksha / Vakya epoch).
  * At J2000.0 (JD 2451545.0), Ayanamsa ≈ 23.854° + 50.29"/year precession.
  */
 export function computeAyanamsa(jd: number): number {
@@ -470,8 +470,8 @@ export function mapGregorianToTamilCalendar(
   day: number,
   hour: number,
   minute: number,
-  latitude = 12.9249, // Arcot default
-  longitude = 79.3333,
+  latitude = 13.0827, // Chennai default
+  longitude = 80.2707,
   tzOffsetHours = 5.5
 ): TamilCalendarMapping {
   const sunriseInfo = computeSunriseAndUdhayathi(

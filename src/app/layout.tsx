@@ -15,9 +15,9 @@ const notoSerifTamil = Noto_Serif_Tamil({
 });
 
 export const metadata: Metadata = {
-  title: "ஆற்காடு வாக்கிய பஞ்சாங்கம் — தமிழ் ஜாதகம் | Arcot Vakya Jathagam PDF",
+  title: "வாக்கிய பஞ்சாங்கம் — தமிழ் ஜாதகம் | Vakya Panchangam Jathagam Studio",
   description:
-    "Traditional Tamil Jathagam (Horoscope) PDF Generator following Arcot Vakya Panchangam rules, 60 Tamil Years cycle, Rasi/Navamsa Kattam, Ashtavargam (337 Parals), and Vimshottari Dasa-Bukthi.",
+    "Traditional Tamil Jathagam (Horoscope) PDF Generator following pure Vakya Panchangam rules, 60 Tamil Years cycle, Rasi/Navamsa Kattam, Ashtavargam (337 Parals), and Vimshottari Dasa-Bukthi.",
 };
 
 export default function RootLayout({
