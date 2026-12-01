@@ -53,6 +53,7 @@ export default function HomePage() {
 
   const [insight, setInsight] = useState<GeminiInsightResponse | null>(null);
   const [insightLoading, setInsightLoading] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
 
   const jathagam = useMemo(() => {
     return calculateVakyaJathagam(submittedInput);
@@ -67,14 +68,13 @@ export default function HomePage() {
     setTzOffset(city.tz);
   };
 
-  const handleGenerate = (e: React.FormEvent) => {
+  const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     const [y, m, d] = dateStr.split("-").map(Number);
     const [hh, mm] = timeStr.split(":").map(Number);
     if (!y || !m || !d) return;
 
-    setInsight(null);
-    setSubmittedInput({
+    const nextInput: BirthInput = {
       name: name.trim() || "பெயர் இல்லை",
       year: y,
       month: m,
@@ -85,7 +85,39 @@ export default function HomePage() {
       latitude: Number(latitude) || 12.9056,
       longitude: Number(longitude) || 79.319,
       tzOffsetHours: Number(tzOffset) || 5.5,
-    });
+    };
+
+    setInsight(null);
+    setSaveNotice(null);
+    setSubmittedInput(nextInput);
+
+    try {
+      const res = await fetch("/api/jathagam", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: nextInput, save: true }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          ok: boolean;
+          id?: string;
+          persistence?: {
+            database: string;
+            storage?: { stored: boolean };
+          };
+        };
+        if (json.ok && json.id) {
+          const dbMode =
+            json.persistence?.database === "postgres" ? "PostgreSQL" : "Local Session";
+          const stMode = json.persistence?.storage?.stored ? " + S3 Storage" : "";
+          setSaveNotice(
+            `ஜாதகம் கணிக்கப்பட்டு சேமிக்கப்பட்டது (${dbMode}${stMode} • ID: ${json.id.slice(0, 8)})`
+          );
+        }
+      }
+    } catch {
+      // Offline / stateless fallback — deterministic calculation already succeeded
+    }
   };
 
   const handleRequestInsight = async () => {
@@ -267,6 +299,12 @@ export default function HomePage() {
           </span>
         </div>
       </section>
+
+      {saveNotice && (
+        <div className="no-print mx-auto max-w-5xl mb-4 px-4 py-2 rounded bg-[#ecfdf5] border border-[#10b981]/50 text-[#065f46] text-xs font-medium">
+          {saveNotice}
+        </div>
+      )}
 
       {/* Printable Traditional Jathagam Report */}
       <JathagamReport
