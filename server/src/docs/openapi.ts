@@ -1,0 +1,32 @@
+export const openApiSpec = {
+  openapi: '3.0.3',
+  info: {
+    title: 'VAKYA ASTRO – Professional Edition API',
+    version: '1.0.0',
+    description: 'Production Vedic Astrology, Vakya Panchangam, Jathagam, Marriage Matching, AI Assistant, PDF & Customer Management API',
+  },
+  servers: [{ url: '/api', description: 'Primary API Server' }],
+  paths: {
+    '/health': { get: { summary: 'Health check', responses: { '200': { description: 'OK' } } } },
+    '/auth/login': { post: { summary: 'Authenticate user and receive JWT', responses: { '200': { description: 'JWT + User Profile' } } } },
+    '/auth/me': { get: { summary: 'Get current authenticated user', responses: { '200': { description: 'User Profile' } } } },
+    '/panchangam/daily': { post: { summary: 'Calculate Daily Panchangam (Vakya or Drik)', responses: { '200': { description: 'Panchangam Result' } } } },
+    '/panchangam/monthly': { post: { summary: 'Calculate Monthly Panchangam', responses: { '200': { description: 'Monthly Array' } } } },
+    '/panchangam/annual': { post: { summary: 'Calculate Annual Observances & Festivals', responses: { '200': { description: 'Annual List' } } } },
+    '/jathagam/generate': { post: { summary: 'Generate full Jathagam (D1-D60, Dasha, Ashtakavarga, Shadbala)', responses: { '200': { description: 'Jathagam Result' } } } },
+    '/marriage/match': { post: { summary: 'Evaluate 10 Porutham & Kuja Dosham Marriage Matching', responses: { '200': { description: 'Marriage Matching Result' } } } },
+    '/predictions/generate': { post: { summary: 'Generate 12-category predictions from Jathagam', responses: { '200': { description: 'Predictions' } } } },
+    '/specialized/numerology': { post: { summary: 'Calculate Chaldean & Vedic Numerology', responses: { '200': { description: 'Numerology' } } } },
+    '/specialized/vastu': { post: { summary: 'Evaluate Vastu directional compliance', responses: { '200': { description: 'Vastu' } } } },
+    '/specialized/prasannam': { post: { summary: 'Calculate Horary Prasannam chart', responses: { '200': { description: 'Prasannam' } } } },
+    '/specialized/muhurtham': { post: { summary: 'Find auspicious Muhurtham dates', responses: { '200': { description: 'Muhurtham list' } } } },
+    '/ai/chat': { post: { summary: 'Context-aware Tamil/English/Tanglish AI Astrology Assistant', responses: { '200': { description: 'AI Reply' } } } },
+    '/customers': {
+      get: { summary: 'Search and list customers', responses: { '200': { description: 'Customers' } } },
+      post: { summary: 'Create a customer (with duplicate check)', responses: { '201': { description: 'Created' } } },
+    },
+    '/reports/pdf': { post: { summary: 'Generate & store A4 Tamil/English/Bilingual PDF', responses: { '201': { description: 'PDF metadata' } } } },
+    '/admin/users': { get: { summary: 'List users (Owner only)', responses: { '200': { description: 'Users' } } } },
+    '/admin/backup': { post: { summary: 'Create JSON/DB backup (Owner only)', responses: { '200': { description: 'Backup payload' } } } },
+  },
+};

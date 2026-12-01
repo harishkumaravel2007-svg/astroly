@@ -1,20 +1,23 @@
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.vite/
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# env files (never commit secrets)
+# Environment & secrets
 .env
 .env.local
-.env*.local
+.env.*.local
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Database & local storage
+server/prisma/dev.db
+server/prisma/dev.db-journal
+server/storage/
+*.db
+*.sqlite
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

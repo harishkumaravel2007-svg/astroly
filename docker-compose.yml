@@ -1,0 +1,32 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vakya_astro_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vakya_user
+      POSTGRES_PASSWORD: vakya_strong_password
+      POSTGRES_DB: vakya_astro
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: vakya_astro_s3
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: vakya_s3_admin
+      MINIO_ROOT_PASSWORD: vakya_s3_password
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - s3data:/data
+
+volumes:
+  pgdata:
+  s3data:

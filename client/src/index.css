@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-navy: #070B16;
+    --bg-surface: #0D1426;
+    --bg-card: #121B31;
+    --gold: #D4AF37;
+    --gold-muted: #9A7B2C;
+    --ivory: #FBF8F1;
+    --ivory-muted: #C9C0AE;
+  }
+
+  body {
+    font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+    background-color: var(--bg-navy);
+    color: var(--ivory);
+  }
+
+  h1, h2, .font-serif-luxury {
+    font-family: 'Cinzel', 'Noto Serif Tamil', serif;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #070B16;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.25);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.45);
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
