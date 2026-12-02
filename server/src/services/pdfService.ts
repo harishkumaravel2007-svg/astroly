@@ -5,8 +5,13 @@ import { RASIS } from '../engines/constants.js';
 import { JathagamResult } from '../engines/jathagamService.js';
 import { MarriageMatchingResult } from '../engines/marriageService.js';
 import { PanchangamResult } from '../engines/panchangamService.js';
+import { generateJathagamPdfKit, generateMarriagePdfKit, generatePanchangamPdfKit } from './pdfKitFallback.js';
 
-export type PdfLanguage = 'ta' | 'en' | 'bilingual';
+export type PdfLanguage = 'ta' | 'en' | 'tanglish' | 'bilingual';
+
+function shouldUseLowMemoryPdf(): boolean {
+  return process.env.PDF_ENGINE === 'pdfkit' || !findBrowserExecutable();
+}
 
 function findBrowserExecutable(): string | undefined {
   const candidates = [
@@ -242,7 +247,7 @@ export async function renderHtmlToPdfBuffer(html: string): Promise<Buffer> {
   const browser = await puppeteer.launch({
     executablePath,
     headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-zygote'],
   });
 
   try {
@@ -263,16 +268,82 @@ export async function renderHtmlToPdfBuffer(html: string): Promise<Buffer> {
   }
 }
 
+function getPdfLabels(lang: PdfLanguage) {
+  if (lang === 'ta') {
+    return {
+      jathagamTitle: 'ஜாதக அறிக்கை',
+      birthDetails: 'பிறப்பு விவரங்கள்',
+      planets: 'கிரக நிலைகள்',
+      dasha: 'விம்சோத்தரி தசா புக்தி',
+      yogas: 'யோகம் மற்றும் தோஷம்',
+      marriageTitle: 'திருமணப் பொருத்த அறிக்கை',
+      coupleSummary: 'மணமக்கள் விவரம்',
+      tenPorutham: 'தச பொருத்த ஆய்வு',
+      kujaHarmony: 'செவ்வாய் தோஷம் மற்றும் கிரக அமைப்பு',
+      panchangamTitle: 'தினசரி பஞ்சாங்க அறிக்கை',
+      panchangamSummary: 'பஞ்சாங்க சுருக்கம்',
+      discrepancy: 'வாக்கியம் மற்றும் திருக்கணிதம் வேறுபாடு',
+    };
+  }
+  if (lang === 'tanglish') {
+    return {
+      jathagamTitle: 'Jathaga Arikkai',
+      birthDetails: 'Pirandha Vivarangal',
+      planets: 'Graha Nilaigal',
+      dasha: 'Vimshottari Dasha Bhukti',
+      yogas: 'Yogam & Dosham',
+      marriageTitle: 'Thirumana Porutha Arikkai',
+      coupleSummary: 'Manamakkal Vivaram',
+      tenPorutham: '10 Porutha Aayvu',
+      kujaHarmony: 'Sevvai Dosham & Graha Porutham',
+      panchangamTitle: 'Dhinachari Panchangam Arikkai',
+      panchangamSummary: 'Panchangam Surukkam',
+      discrepancy: 'Vakya & Drik Verubaadu Arikkai',
+    };
+  }
+  if (lang === 'en') {
+    return {
+      jathagamTitle: 'Vedic Horoscope Report',
+      birthDetails: 'Native & Birth Details',
+      planets: 'Planetary Positions',
+      dasha: 'Vimshottari Maha Dasha',
+      yogas: 'Yogas & Doshas',
+      marriageTitle: 'Marriage Compatibility Report',
+      coupleSummary: 'Bride & Groom Summary',
+      tenPorutham: '10 Porutham Analysis',
+      kujaHarmony: 'Kuja Dosham & Planetary Harmony',
+      panchangamTitle: 'Daily Panchangam Report',
+      panchangamSummary: 'Panchangam Summary',
+      discrepancy: 'Vakya vs Drik Discrepancy Report',
+    };
+  }
+  return {
+    jathagamTitle: 'Vedic Horoscope Report (ஜாதக அறிக்கை)',
+    birthDetails: 'Native & Birth Details (பிறப்பு விவரங்கள்)',
+    planets: 'Planetary Positions (கிரக நிலைகள்)',
+    dasha: 'Vimshottari Maha Dasha (விம்சோத்தரி தசா புக்தி)',
+    yogas: 'Yogas & Doshas (யோகம் & தோஷம்)',
+    marriageTitle: 'Thirumana Porutham Report (திருமணப் பொருத்த அறிக்கை)',
+    coupleSummary: 'Bride & Groom Summary (மணமக்கள் விவரம்)',
+    tenPorutham: '10 Porutham Analysis (தச பொருத்தம்)',
+    kujaHarmony: 'Kuja Dosham & Planetary Harmony',
+    panchangamTitle: 'Daily Panchangam (தினசரி பஞ்சாங்கம்)',
+    panchangamSummary: 'Panchangam Summary',
+    discrepancy: 'Vakya vs Drik Discrepancy Report',
+  };
+}
+
 export async function generateJathagamPdf(chart: JathagamResult, language: PdfLanguage): Promise<{ buffer: Buffer; fileName: string }> {
+  const L = getPdfLabels(language);
   const rasiEntries = [
     { planet: 'Lagna', signIndex: chart.lagna.signIndex },
     ...chart.planets.map((p) => ({ planet: p.planet, signIndex: p.signIndex })),
   ];
   const d9Entries = chart.divisionalCharts['D9'] || [];
 
-  const title = language === 'ta' ? 'ஜாதக அறிக்கை (Jathagam)' : 'Vedic Horoscope Report (ஜாதக அறிக்கை)';
+  const title = L.jathagamTitle;
   const body = `
-    <h2>${language === 'ta' ? 'பிறப்பு விவரங்கள் (Birth Details)' : 'Native & Birth Details (பிறப்பு விவரங்கள்)'}</h2>
+    <h2>${L.birthDetails}</h2>
     <table>
       <tr>
         <th>Name / பெயர்</th><td>${chart.input.name}</td>
@@ -297,7 +368,7 @@ export async function generateJathagamPdf(chart: JathagamResult, language: PdfLa
       ${renderSouthIndianSvg('NAVAMSA (D9 / நவாம்சம்)', d9Entries, d9Entries.find((x) => x.planet === 'Lagna')?.signIndex)}
     </div>
 
-    <h2>Planetary Positions (கிரக நிலைகள்)</h2>
+    <h2>${L.planets}</h2>
     <table>
       <thead>
         <tr>
@@ -322,7 +393,7 @@ export async function generateJathagamPdf(chart: JathagamResult, language: PdfLa
       </tbody>
     </table>
 
-    <h2>Vimshottari Maha Dasha (விம்சோத்தரி தசா புக்தி)</h2>
+    <h2>${L.dasha}</h2>
     <table>
       <thead><tr><th>Maha Dasha</th><th>Tamil</th><th>Duration (Yrs)</th><th>Start Date</th><th>End Date</th></tr></thead>
       <tbody>
@@ -337,7 +408,7 @@ export async function generateJathagamPdf(chart: JathagamResult, language: PdfLa
       </tbody>
     </table>
 
-    <h2>Yogas & Doshas (யோகம் & தோஷம்)</h2>
+    <h2>${L.yogas}</h2>
     <table>
       <thead><tr><th>Name</th><th>Status</th><th>Details</th></tr></thead>
       <tbody>
@@ -347,16 +418,21 @@ export async function generateJathagamPdf(chart: JathagamResult, language: PdfLa
     </table>
   `;
 
+  const safeName = chart.input.name.replace(/[^a-zA-Z0-9_-]/g, '_');
+  if (shouldUseLowMemoryPdf()) {
+    const buffer = await generateJathagamPdfKit(chart, language);
+    return { buffer, fileName: `Jathagam_${safeName}_${language}_${Date.now()}.pdf` };
+  }
   const html = wrapHtmlShell(title, body, language);
   const buffer = await renderHtmlToPdfBuffer(html);
-  const safeName = chart.input.name.replace(/[^a-zA-Z0-9_-]/g, '_');
-  return { buffer, fileName: `Jathagam_${safeName}_${Date.now()}.pdf` };
+  return { buffer, fileName: `Jathagam_${safeName}_${language}_${Date.now()}.pdf` };
 }
 
 export async function generateMarriagePdf(match: MarriageMatchingResult, language: PdfLanguage): Promise<{ buffer: Buffer; fileName: string }> {
-  const title = 'Thirumana Porutham Report (திருமணப் பொருத்த அறிக்கை)';
+  const L = getPdfLabels(language);
+  const title = L.marriageTitle;
   const body = `
-    <h2>Bride & Groom Summary (மணமக்கள் விவரம்)</h2>
+    <h2>${L.coupleSummary}</h2>
     <table>
       <tr>
         <th>Bride / மணமகள்</th><td>${match.brideChart.input.name} (${match.brideChart.panchangamAtBirth.nakshatra}, ${match.brideChart.moonSign.name})</td>
@@ -396,15 +472,20 @@ export async function generateMarriagePdf(match: MarriageMatchingResult, languag
     <p style="font-size:10px;color:#4b5563;"><strong>Note:</strong> ${match.disclaimer}</p>
   `;
 
+  if (shouldUseLowMemoryPdf()) {
+    const buffer = await generateMarriagePdfKit(match, language);
+    return { buffer, fileName: `Marriage_Matching_${language}_${Date.now()}.pdf` };
+  }
   const html = wrapHtmlShell(title, body, language);
   const buffer = await renderHtmlToPdfBuffer(html);
-  return { buffer, fileName: `Marriage_Matching_${Date.now()}.pdf` };
+  return { buffer, fileName: `Marriage_Matching_${language}_${Date.now()}.pdf` };
 }
 
 export async function generatePanchangamPdf(p: PanchangamResult, language: PdfLanguage): Promise<{ buffer: Buffer; fileName: string }> {
-  const title = `Daily Panchangam – ${p.date} (${p.tamilMonth.en} ${p.tamilDay})`;
+  const L = getPdfLabels(language);
+  const title = `${L.panchangamTitle} – ${p.date}`;
   const body = `
-    <h2>Panchangam Summary (${p.traditionLabel})</h2>
+    <h2>${L.panchangamSummary} (${p.traditionLabel})</h2>
     <table>
       <tr><th>Date</th><td>${p.date} (${p.varam.en} / ${p.varam.ta})</td><th>Location</th><td>${p.locationName}</td></tr>
       <tr><th>Tamil Calendar</th><td>${p.tamilYear.en} (${p.tamilYear.ta}) • ${p.tamilMonth.en} ${p.tamilDay}</td><th>Paksham</th><td>${p.paksham}</td></tr>
@@ -415,7 +496,7 @@ export async function generatePanchangamPdf(p: PanchangamResult, language: PdfLa
       <tr><th>Kuligai</th><td>${p.kuligai}</td><th>Abhijit Muhurtham</th><td>${p.abhijitMuhurtham}</td></tr>
     </table>
 
-    <h2>Planetary Positions (கிரக நிலைகள்)</h2>
+    <h2>${L.planets}</h2>
     <table>
       <thead><tr><th>Planet</th><th>Rasi</th><th>Degree</th><th>Nakshatra</th></tr></thead>
       <tbody>
@@ -432,7 +513,11 @@ export async function generatePanchangamPdf(p: PanchangamResult, language: PdfLa
     </table>
   `;
 
+  if (shouldUseLowMemoryPdf()) {
+    const buffer = await generatePanchangamPdfKit(p, language);
+    return { buffer, fileName: `Panchangam_${p.date}_${p.calculationMethod}_${language}_${Date.now()}.pdf` };
+  }
   const html = wrapHtmlShell(title, body, language);
   const buffer = await renderHtmlToPdfBuffer(html);
-  return { buffer, fileName: `Panchangam_${p.date}_${p.calculationMethod}.pdf` };
+  return { buffer, fileName: `Panchangam_${p.date}_${p.calculationMethod}_${language}_${Date.now()}.pdf` };
 }

@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Sun, Sunset, Moon, MapPin, Calendar, Clock, AlertTriangle, Sparkles, Users, FileText
+  Sun, Sunset, Moon, MapPin, Calendar, Clock, AlertTriangle, Sparkles, Users, FileText, HeartHandshake, Compass, CalendarCheck
 } from 'lucide-react';
-import { JathagamData, ModuleKey, PanchangamData } from '../types/astro';
+import { getT } from '../i18n/translations';
+import { apiRequest } from '../services/api';
+import { AppLanguage, JathagamData, ModuleKey, PanchangamData } from '../types/astro';
 
 interface Props {
   panchangam: PanchangamData | null;
   recentCustomers: any[];
   recentCharts: Array<{ id: string; customerName: string; nakshatra: string; calculationMethod: string; createdAt: string; chartData: JathagamData }>;
+  language: AppLanguage;
   onNavigate: (m: ModuleKey) => void;
   onSelectChart: (chart: JathagamData, chartId: string) => void;
 }
@@ -16,26 +19,40 @@ export const DashboardPage: React.FC<Props> = ({
   panchangam,
   recentCustomers,
   recentCharts,
+  language,
   onNavigate,
   onSelectChart,
 }) => {
+  const t = getT(language);
+  const [muhurthams, setMuhurthams] = useState<any[]>([]);
+
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    apiRequest<{ muhurthams: any[] }>('/specialized/muhurtham', {
+      method: 'POST',
+      body: JSON.stringify({ startDate: today, daysCount: 15, eventType: 'Marriage', method: 'VAKYA' }),
+    })
+      .then((r) => setMuhurthams((r.muhurthams || []).slice(0, 4)))
+      .catch(() => {});
+  }, []);
+
   if (!panchangam) {
-    return <div className="p-8 text-center text-sm text-[#D4AF37]">Loading Vakya Panchangam Dashboard...</div>;
+    return <div className="p-8 text-center text-sm text-[#D4AF37]">{t.common.loading}</div>;
   }
 
   const cards12 = [
-    { label: '1. Tithi (திதி)', value: panchangam.tithi.name, sub: `${panchangam.tithi.percentElapsed}% elapsed` },
-    { label: '2. Varam (வாரம்)', value: `${panchangam.varam.en}`, sub: `${panchangam.varam.ta} • Lord ${panchangam.varam.lord}` },
-    { label: '3. Nakshatram (நட்சத்திரம்)', value: `${panchangam.nakshatram.name} (${panchangam.nakshatram.tamilName})`, sub: `Pada ${panchangam.nakshatram.pada} • ${panchangam.nakshatram.percentElapsed}%` },
-    { label: '4. Yogam (யோகம்)', value: panchangam.yogam.name, sub: 'Nitya Yoga' },
-    { label: '5. Karanam (கரணம்)', value: panchangam.karanam.name, sub: 'Half-Tithi' },
-    { label: '6. Chandrashtamam', value: `${panchangam.chandrashtamam.rasiName}`, sub: panchangam.chandrashtamam.tamilName },
-    { label: '7. Rahu Kalam (ராகு காலம்)', value: panchangam.rahuKalam, sub: 'Inauspicious', tone: 'warn' },
-    { label: '8. Yamagandam (எமகண்டம்)', value: panchangam.yamagandam, sub: 'Inauspicious', tone: 'warn' },
-    { label: '9. Kuligai (குளிகை)', value: panchangam.kuligai, sub: 'Favorable for growth', tone: 'good' },
-    { label: '10. Abhijit Muhurtham', value: panchangam.abhijitMuhurtham, sub: 'Midday Auspicious', tone: 'good' },
-    { label: '11. Durmuhurtham', value: panchangam.durmuhurtham, sub: 'Avoid new starts', tone: 'warn' },
-    { label: '12. Amrita Kalam', value: panchangam.amritaKalam, sub: 'Nectarine Window', tone: 'good' },
+    { label: t.dashboard.cards[0], value: panchangam.tithi.name, sub: `${panchangam.tithi.percentElapsed}%` },
+    { label: t.dashboard.cards[1], value: language === 'ta' ? panchangam.varam.ta : panchangam.varam.en, sub: panchangam.varam.lord },
+    { label: t.dashboard.cards[2], value: language === 'ta' ? panchangam.nakshatram.tamilName : panchangam.nakshatram.name, sub: `P${panchangam.nakshatram.pada} • ${panchangam.nakshatram.percentElapsed}%` },
+    { label: t.dashboard.cards[3], value: panchangam.yogam.name, sub: 'Nitya' },
+    { label: t.dashboard.cards[4], value: panchangam.karanam.name, sub: 'Karana' },
+    { label: t.dashboard.cards[5], value: language === 'ta' ? panchangam.chandrashtamam.tamilName : panchangam.chandrashtamam.rasiName, sub: panchangam.chandrashtamam.tamilName },
+    { label: t.dashboard.cards[6], value: panchangam.rahuKalam, sub: 'Rahu', tone: 'warn' },
+    { label: t.dashboard.cards[7], value: panchangam.yamagandam, sub: 'Yama', tone: 'warn' },
+    { label: t.dashboard.cards[8], value: panchangam.kuligai, sub: 'Kuligai', tone: 'good' },
+    { label: t.dashboard.cards[9], value: panchangam.abhijitMuhurtham, sub: 'Abhijit', tone: 'good' },
+    { label: t.dashboard.cards[10], value: panchangam.durmuhurtham, sub: 'Durmuhurtham', tone: 'warn' },
+    { label: t.dashboard.cards[11], value: panchangam.amritaKalam, sub: 'Amrita', tone: 'good' },
   ];
 
   return (
@@ -54,9 +71,9 @@ export const DashboardPage: React.FC<Props> = ({
                 {panchangam.traditionLabel}
               </div>
               <h1 className="font-serif-luxury mt-2 text-2xl font-bold tracking-wide text-[#FBF8F1] md:text-3xl">
-                VAKYA ASTRO <span className="text-[#D4AF37]">– Professional Edition</span>
+                {t.dashboard.heroTitle}
               </h1>
-              <p className="mt-1 text-xs text-[#C9C0AE]">Ancient Wisdom. Intelligent Astrology.</p>
+              <p className="mt-1 text-xs text-[#C9C0AE]">{t.tagline}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#EAE2D0]">
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
@@ -77,10 +94,10 @@ export const DashboardPage: React.FC<Props> = ({
 
           <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4 lg:w-auto">
             {[
-              { label: 'Sunrise', val: panchangam.sunrise, icon: Sun },
-              { label: 'Sunset', val: panchangam.sunset, icon: Sunset },
-              { label: 'Moonrise', val: panchangam.moonrise, icon: Moon },
-              { label: 'Moonset', val: panchangam.moonset, icon: Clock },
+              { label: t.dashboard.sunrise, val: panchangam.sunrise, icon: Sun },
+              { label: t.dashboard.sunset, val: panchangam.sunset, icon: Sunset },
+              { label: t.dashboard.moonrise, val: panchangam.moonrise, icon: Moon },
+              { label: t.dashboard.moonset, val: panchangam.moonset, icon: Clock },
             ].map((t) => {
               const Icon = t.icon;
               return (
@@ -97,39 +114,64 @@ export const DashboardPage: React.FC<Props> = ({
         {/* Additional Solar/Lunar Strip */}
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#D4AF37]/20 pt-4 text-xs sm:grid-cols-5">
           <div>
-            <span className="text-[#C9C0AE]">Tamil Month:</span>{' '}
-            <strong className="text-[#FBF8F1]">{panchangam.tamilMonth.en} ({panchangam.tamilMonth.ta})</strong>
+            <span className="text-[#C9C0AE]">{t.dashboard.tamilMonth}:</span>{' '}
+            <strong className="text-[#FBF8F1]">{language === 'ta' ? panchangam.tamilMonth.ta : panchangam.tamilMonth.en}</strong>
           </div>
           <div>
-            <span className="text-[#C9C0AE]">Tamil Year:</span>{' '}
-            <strong className="text-[#FBF8F1]">{panchangam.tamilYear.en} ({panchangam.tamilYear.ta})</strong>
+            <span className="text-[#C9C0AE]">{t.dashboard.tamilYear}:</span>{' '}
+            <strong className="text-[#FBF8F1]">{language === 'ta' ? panchangam.tamilYear.ta : panchangam.tamilYear.en}</strong>
           </div>
           <div>
-            <span className="text-[#C9C0AE]">Paksham:</span>{' '}
+            <span className="text-[#C9C0AE]">{t.dashboard.paksham}:</span>{' '}
             <strong className="text-[#FBF8F1]">{panchangam.paksham}</strong>
           </div>
           <div>
-            <span className="text-[#C9C0AE]">Moon Sign:</span>{' '}
-            <strong className="text-[#D4AF37]">{panchangam.moonSign.name}</strong>
+            <span className="text-[#C9C0AE]">{t.dashboard.moonSign}:</span>{' '}
+            <strong className="text-[#D4AF37]">{language === 'ta' ? panchangam.moonSign.tamilName : panchangam.moonSign.name}</strong>
           </div>
           <div>
-            <span className="text-[#C9C0AE]">Sun Sign:</span>{' '}
-            <strong className="text-[#FBF8F1]">{panchangam.sunSign.name}</strong>
+            <span className="text-[#C9C0AE]">{t.dashboard.sunSign}:</span>{' '}
+            <strong className="text-[#FBF8F1]">{language === 'ta' ? panchangam.sunSign.tamilName : panchangam.sunSign.name}</strong>
           </div>
         </div>
+      </section>
+
+      {/* QUICK ACCESS & STUDIO STATISTICS */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-3.5">
+          <div className="text-[11px] text-[#C9C0AE]">Customers</div>
+          <div className="mt-1 text-xl font-bold text-[#D4AF37]">{recentCustomers.length}</div>
+        </div>
+        <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-3.5">
+          <div className="text-[11px] text-[#C9C0AE]">Saved Horoscopes</div>
+          <div className="mt-1 text-xl font-bold text-[#FBF8F1]">{recentCharts.length}</div>
+        </div>
+        <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-3.5">
+          <div className="text-[11px] text-[#C9C0AE]">Upcoming Muhurthams</div>
+          <div className="mt-1 text-xl font-bold text-emerald-400">{muhurthams.length}</div>
+        </div>
+        <button onClick={() => onNavigate('jathagam')} className="flex items-center gap-2 rounded-xl border border-[#D4AF37]/35 bg-[#121B31] p-3.5 text-left text-xs font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/15">
+          <Sparkles className="h-4 w-4 shrink-0" /> {t.nav.jathagam}
+        </button>
+        <button onClick={() => onNavigate('marriage')} className="flex items-center gap-2 rounded-xl border border-[#D4AF37]/35 bg-[#121B31] p-3.5 text-left text-xs font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/15">
+          <HeartHandshake className="h-4 w-4 shrink-0" /> {t.nav.marriage}
+        </button>
+        <button onClick={() => onNavigate('predictions')} className="flex items-center gap-2 rounded-xl border border-[#D4AF37]/35 bg-[#121B31] p-3.5 text-left text-xs font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/15">
+          <Compass className="h-4 w-4 shrink-0" /> {t.nav.predictions}
+        </button>
       </section>
 
       {/* 12 DAILY PANCHANGAM CARDS */}
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-serif-luxury text-base font-semibold tracking-wider text-[#D4AF37]">
-            Daily Panchangam Essentials (தினசரி பஞ்சாங்கம்)
+            {t.dashboard.dailyEssentials}
           </h2>
           <button
             onClick={() => onNavigate('panchangam')}
             className="text-xs font-medium text-[#D4AF37] hover:underline"
           >
-            Open Full Vakya Panchangam →
+            {t.dashboard.openFullPanchangam} →
           </button>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -260,6 +302,22 @@ export const DashboardPage: React.FC<Props> = ({
               Chandrashtamam today for <strong>{panchangam.chandrashtamam.rasiName}</strong> (
               {panchangam.chandrashtamam.tamilName}) natives.
             </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222]/90 p-4">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#D4AF37]">
+              <span className="flex items-center gap-1.5"><CalendarCheck className="h-4 w-4" /> Upcoming Muhurthams</span>
+              <button onClick={() => onNavigate('muhurtham')} className="text-[11px] hover:underline">All</button>
+            </div>
+            <div className="mt-2 space-y-1.5 text-xs">
+              {muhurthams.map((m) => (
+                <div key={m.date} className="flex justify-between rounded bg-[#070B16] px-2.5 py-1.5">
+                  <span className="font-medium text-[#FBF8F1]">{m.date}</span>
+                  <span className="text-[#D4AF37]">{m.nakshatram.split(' ')[0]}</span>
+                </div>
+              ))}
+              {muhurthams.length === 0 && <div className="text-[#C9C0AE]">Calculating...</div>}
+            </div>
           </div>
         </div>
       </div>

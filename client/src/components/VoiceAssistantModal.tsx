@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Mic, MicOff, Send, Volume2, X, ShieldAlert } from 'lucide-react';
-import { ModuleKey } from '../types/astro';
+import { getT } from '../i18n/translations';
+import { AppLanguage, ModuleKey } from '../types/astro';
 
 interface VoiceModalProps {
   open: boolean;
+  language: AppLanguage;
   onClose: () => void;
   onNavigate: (mod: ModuleKey) => void;
   onSearch: (q: string) => void;
@@ -12,16 +14,23 @@ interface VoiceModalProps {
 
 export const VoiceAssistantModal: React.FC<VoiceModalProps> = ({
   open,
+  language,
   onClose,
   onNavigate,
   onSearch,
   onTriggerAction,
 }) => {
+  const t = getT(language);
   const [listening, setListening] = useState(false);
-  const [lang, setLang] = useState<'en-IN' | 'ta-IN'>('en-IN');
+  const [lang, setLang] = useState<'en-IN' | 'ta-IN'>(language === 'ta' ? 'ta-IN' : 'en-IN');
   const [transcript, setTranscript] = useState('');
-  const [feedback, setFeedback] = useState('Speak a command or type below (e.g., "Open Jathagam", "Indraya Panchangam kaatu", "Generate horoscope PDF").');
+  const [feedback, setFeedback] = useState(t.voice.defaultFeedback);
   const [pendingConfirm, setPendingConfirm] = useState<{ label: string; action: () => void } | null>(null);
+
+  useEffect(() => {
+    setLang(language === 'ta' ? 'ta-IN' : 'en-IN');
+    setFeedback(t.voice.defaultFeedback);
+  }, [language]);
 
   if (!open) return null;
 
@@ -145,7 +154,7 @@ export const VoiceAssistantModal: React.FC<VoiceModalProps> = ({
           <div className="flex items-center gap-2">
             <Volume2 className="h-5 w-5 text-[#D4AF37]" />
             <h3 className="font-serif-luxury text-base font-semibold text-[#FBF8F1]">
-              VAKYA Voice Control Assistant
+              {t.voice.title}
             </h3>
           </div>
           <button onClick={onClose} className="text-[#C9C0AE] hover:text-[#FBF8F1]">
@@ -182,7 +191,7 @@ export const VoiceAssistantModal: React.FC<VoiceModalProps> = ({
             }`}
           >
             {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-            {listening ? 'Listening...' : 'Tap to Speak'}
+            {listening ? t.voice.listening : t.voice.tapToSpeak}
           </button>
         </div>
 
@@ -194,7 +203,7 @@ export const VoiceAssistantModal: React.FC<VoiceModalProps> = ({
           <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-950/30 p-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
               <ShieldAlert className="h-4 w-4" />
-              Confirmation Required
+              {t.voice.confirmRequired}
             </div>
             <p className="mt-1 text-xs text-[#FBF8F1]">{pendingConfirm.label}</p>
             <div className="mt-2 flex gap-2">
@@ -202,13 +211,13 @@ export const VoiceAssistantModal: React.FC<VoiceModalProps> = ({
                 onClick={pendingConfirm.action}
                 className="rounded-md bg-[#D4AF37] px-3 py-1 text-xs font-semibold text-[#070B16]"
               >
-                Confirm & Proceed
+                {t.voice.confirmProceed}
               </button>
               <button
                 onClick={() => setPendingConfirm(null)}
                 className="rounded-md border border-[#D4AF37]/30 px-3 py-1 text-xs text-[#C9C0AE]"
               >
-                Cancel
+                {t.common.cancel}
               </button>
             </div>
           </div>
@@ -224,14 +233,14 @@ export const VoiceAssistantModal: React.FC<VoiceModalProps> = ({
           <input
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
-            placeholder='Type command e.g. "Indraya Panchangam kaatu"'
+            placeholder={t.voice.placeholder}
             className="flex-1 rounded-lg border border-[#D4AF37]/30 bg-[#070B16] px-3 py-2 text-xs text-[#FBF8F1] focus:border-[#D4AF37] focus:outline-none"
           />
           <button
             type="submit"
             className="flex items-center gap-1 rounded-lg bg-[#D4AF37] px-3 py-2 text-xs font-semibold text-[#070B16]"
           >
-            <Send className="h-3.5 w-3.5" /> Run
+            <Send className="h-3.5 w-3.5" /> {t.voice.run}
           </button>
         </form>
       </div>

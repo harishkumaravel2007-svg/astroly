@@ -1,0 +1,21 @@
+[Unit]
+Description=VAKYA ASTRO Professional Edition Backend
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=vakya
+WorkingDirectory=/opt/vakya-astro/server
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/vakya-astro/server/.env
+ExecStart=/usr/bin/node /opt/vakya-astro/server/dist/index.js
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vakya-astro
+
+[Install]
+WantedBy=multi-user.target

@@ -6,6 +6,7 @@ build/
 
 # Environment & secrets
 .env
+server/.env
 .env.local
 .env.*.local
 
@@ -13,8 +14,14 @@ build/
 server/prisma/dev.db
 server/prisma/dev.db-journal
 server/storage/
+server/storage_staging/
 *.db
 *.sqlite
+*.enc.json
+*.dump
+*.bak
+*.pem
+*.key
 
 # Logs & OS
 *.log

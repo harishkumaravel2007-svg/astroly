@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Plus, Search, Trash2, Edit2, Database, ShieldCheck } from 'lucide-react';
-import { apiRequest } from '../services/api';
-import { UserProfile } from '../types/astro';
+import { getT } from '../i18n/translations';
+import { apiRequest, openProtectedPdf } from '../services/api';
+import { AppLanguage, UserProfile } from '../types/astro';
 
-export const CustomersPage: React.FC<{ initialSearch?: string }> = ({ initialSearch = '' }) => {
+export const CustomersPage: React.FC<{ initialSearch?: string; language?: AppLanguage }> = ({ initialSearch = '', language = 'en' }) => {
+  const t = getT(language);
   const [customers, setCustomers] = useState<any[]>([]);
   const [q, setQ] = useState(initialSearch);
   const [form, setForm] = useState({ fullName: '', gender: 'Male', phone: '', email: '', notes: '', tags: 'Regular' });
@@ -54,8 +56,8 @@ export const CustomersPage: React.FC<{ initialSearch?: string }> = ({ initialSea
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5">
         <div>
-          <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">Customer Records (வாடிக்கையாளர்கள்)</h1>
-          <p className="text-xs text-[#C9C0AE]">Persistent PostgreSQL/Prisma customer database with duplicate prevention</p>
+          <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">{t.customers.title}</h1>
+          <p className="text-xs text-[#C9C0AE]">{t.customers.subtitle}</p>
         </div>
         <div className="flex gap-2">
           <input
@@ -125,7 +127,8 @@ export const CustomersPage: React.FC<{ initialSearch?: string }> = ({ initialSea
   );
 };
 
-export const ReportsPage: React.FC = () => {
+export const ReportsPage: React.FC<{ language?: AppLanguage }> = ({ language = 'en' }) => {
+  const t = getT(language);
   const [reports, setReports] = useState<any[]>([]);
   const [q, setQ] = useState('');
 
@@ -140,8 +143,8 @@ export const ReportsPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5">
         <div>
-          <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">Reports & PDF Library</h1>
-          <p className="text-xs text-[#C9C0AE]">Server-generated A4 Tamil, English & Bilingual PDF archive</p>
+          <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">{t.reports.title}</h1>
+          <p className="text-xs text-[#C9C0AE]">{t.reports.subtitle}</p>
         </div>
         <div className="flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search report title..." className="rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]" />
@@ -165,9 +168,9 @@ export const ReportsPage: React.FC = () => {
                 <td className="py-2.5">{Math.round(r.fileSizeBytes / 1024)} KB</td>
                 <td className="py-2.5 text-[#C9C0AE]">{new Date(r.createdAt).toLocaleString()}</td>
                 <td className="py-2.5">
-                  <a href={r.storagePath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-[#D4AF37]/20 px-2.5 py-1 text-[#D4AF37] hover:bg-[#D4AF37]/30">
+                  <button type="button" onClick={() => openProtectedPdf(r.storagePath)} className="inline-flex items-center gap-1 rounded bg-[#D4AF37]/20 px-2.5 py-1 text-[#D4AF37] hover:bg-[#D4AF37]/30">
                     <Download className="h-3 w-3" /> Open / Reprint
-                  </a>
+                  </button>
                 </td>
               </tr>
             ))}
@@ -181,21 +184,87 @@ export const ReportsPage: React.FC = () => {
   );
 };
 
-export const SettingsPage: React.FC<{ user: UserProfile }> = ({ user }) => {
+export const SettingsPage: React.FC<{ user: UserProfile; language?: AppLanguage }> = ({ user, language = 'en' }) => {
+  const t = getT(language);
   const [users, setUsers] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
+  const [integrations, setIntegrations] = useState<Record<string, any> | null>(null);
+  const [testingProvider, setTestingProvider] = useState<string | null>(null);
   const [newUser, setNewUser] = useState({ name: '', email: '', password: '', roleName: 'OPERATOR' });
   const [msg, setMsg] = useState('');
 
   const isOwner = user.role === 'OWNER';
-  const isAdmin = user.role === 'OWNER' || user.role === 'ADMINISTRATOR';
+  const canManageEmployees = isOwner || user.permissions?.includes('employees:manage');
+  const isAdmin = isOwner || user.permissions?.includes('audit:read') || canManageEmployees;
 
   useEffect(() => {
-    if (isAdmin) {
+    if (canManageEmployees) {
       apiRequest<{ users: any[] }>('/admin/users').then((r) => setUsers(r.users)).catch(() => {});
+    }
+    if (isAdmin) {
       apiRequest<{ logs: any[] }>('/admin/audit-logs').then((r) => setLogs(r.logs)).catch(() => {});
     }
-  }, [isAdmin]);
+    if (isOwner) {
+      apiRequest<{ integrations: Record<string, any> }>('/admin/integrations')
+        .then((r) => setIntegrations(r.integrations))
+        .catch(() => {});
+    }
+  }, [isAdmin, isOwner, canManageEmployees]);
+
+  const handleToggleSuspend = async (targetId: string, nextActive: boolean) => {
+    try {
+      await apiRequest(`/admin/users/${targetId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ isActive: nextActive }),
+      });
+      const r = await apiRequest<{ users: any[] }>('/admin/users');
+      setUsers(r.users);
+      setMsg(nextActive ? 'Employee reactivated.' : 'Employee suspended and active sessions revoked.');
+    } catch (err: any) {
+      setMsg(err.message);
+    }
+  };
+
+  const handleRevokeSessions = async (targetId: string) => {
+    try {
+      const res = await apiRequest<{ revokedCount: number }>(`/admin/users/${targetId}/revoke-sessions`, { method: 'POST' });
+      setMsg(`Revoked ${res.revokedCount} active session(s).`);
+    } catch (err: any) {
+      setMsg(err.message);
+    }
+  };
+
+  const handleToggleIntegration = async (provider: string, enabled: boolean) => {
+    try {
+      const res = await apiRequest<{ integrations: Record<string, any> }>(`/admin/integrations/${provider}/toggle`, {
+        method: 'PUT',
+        body: JSON.stringify({ enabled }),
+      });
+      setIntegrations(res.integrations);
+    } catch (err: any) {
+      setMsg(err.message);
+    }
+  };
+
+  const handleTestIntegration = async (provider: string) => {
+    setTestingProvider(provider);
+    setMsg('');
+    try {
+      const res = await apiRequest<{ testResult: any; integrations: Record<string, any> }>(`/admin/integrations/${provider}/test`, {
+        method: 'POST',
+      });
+      setIntegrations(res.integrations);
+      setMsg(
+        res.testResult?.connected
+          ? `${provider.toUpperCase()} connection verified.`
+          : `${provider.toUpperCase()}: ${res.testResult?.error || res.testResult?.status}`
+      );
+    } catch (err: any) {
+      setMsg(err.message);
+    } finally {
+      setTestingProvider(null);
+    }
+  };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -224,11 +293,77 @@ export const SettingsPage: React.FC<{ user: UserProfile }> = ({ user }) => {
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5">
-        <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">Settings & Owner Control Center</h1>
-        <p className="text-xs text-[#C9C0AE]">Signed in as {user.name} ({user.role})</p>
+        <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">{t.settings.title}</h1>
+        <p className="text-xs text-[#C9C0AE]">{t.settings.signedInAs}: {user.name} ({user.role})</p>
       </div>
 
       {msg && <div className="rounded-lg border border-[#D4AF37]/40 bg-[#121B31] p-3 text-xs text-[#D4AF37]">{msg}</div>}
+
+      {isOwner && integrations && (
+        <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5 space-y-4">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
+            API Integration Settings (Owner Only • Credentials Stored in Backend .env)
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {[
+              { key: 'prokerala', label: 'Prokerala Astrology API v2', role: 'External Reference & Validation' },
+              { key: 'gemini', label: 'Google Gemini AI', role: 'Primary AI Astrology Assistant' },
+              { key: 'openai', label: 'OpenAI API', role: 'Optional Controlled Fallback' },
+            ].map((item) => {
+              const st = integrations[item.key];
+              if (!st) return null;
+              return (
+                <div key={item.key} className="rounded-xl border border-[#D4AF37]/20 bg-[#070B16] p-4 text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-semibold text-[#FBF8F1]">{item.label}</div>
+                      <div className="text-[10px] text-[#C9C0AE]">{item.role}</div>
+                    </div>
+                    <span
+                      className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                        st.status === 'CONNECTED'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : st.status === 'NOT_CONFIGURED' || st.status === 'DISABLED'
+                          ? 'bg-slate-700 text-slate-300'
+                          : 'bg-amber-500/20 text-amber-300'
+                      }`}
+                    >
+                      {st.status}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-[#C9C0AE]">
+                    Configured: <strong>{st.configured ? 'Yes (Env)' : 'NOT CONFIGURED'}</strong>
+                  </div>
+                  {st.lastSuccessfulTestAt && (
+                    <div className="text-[10px] text-emerald-300">
+                      Last Test: {new Date(st.lastSuccessfulTestAt).toLocaleString()}
+                    </div>
+                  )}
+                  {st.creditUsage && <div className="text-[10px] text-[#D4AF37]">Credits: {st.creditUsage}</div>}
+                  {st.lastError && <div className="text-[10px] text-rose-300">Error: {st.lastError}</div>}
+                  <div className="flex items-center justify-between pt-2 border-t border-[#D4AF37]/15">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleIntegration(item.key, !st.enabled)}
+                      className="rounded border border-[#D4AF37]/30 px-2.5 py-1 text-[11px] text-[#EAE2D0]"
+                    >
+                      {st.enabled ? 'Disable' : 'Enable'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={testingProvider === item.key}
+                      onClick={() => handleTestIntegration(item.key)}
+                      className="rounded bg-[#D4AF37] px-2.5 py-1 text-[11px] font-semibold text-[#070B16] disabled:opacity-50"
+                    >
+                      {testingProvider === item.key ? 'Testing...' : 'Test Connection'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {isOwner && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -238,10 +373,15 @@ export const SettingsPage: React.FC<{ user: UserProfile }> = ({ user }) => {
             </div>
             <input required value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} placeholder="Full Name" className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]" />
             <input required type="email" value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} placeholder="Email" className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]" />
-            <input required type="password" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} placeholder="Password (min 6 chars)" className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]" />
+            <input required type="password" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} placeholder="Password (min 12 chars, upper/lower/digit/symbol)" className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]" />
             <select value={newUser.roleName} onChange={(e) => setNewUser({ ...newUser, roleName: e.target.value })} className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]">
               <option value="OPERATOR">OPERATOR</option>
-              <option value="ADMINISTRATOR">ADMINISTRATOR</option>
+              <option value="VIEWER">VIEWER</option>
+              <option value="ACCOUNTANT">ACCOUNTANT</option>
+              <option value="ASTROLOGER">ASTROLOGER</option>
+              <option value="SENIOR_ASTROLOGER">SENIOR_ASTROLOGER</option>
+              <option value="ADMIN">ADMIN</option>
+              <option value="SUPER_ADMIN">SUPER_ADMIN</option>
               <option value="OWNER">OWNER</option>
             </select>
             <button type="submit" className="rounded-lg bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#070B16]">Create Account</button>
@@ -265,9 +405,24 @@ export const SettingsPage: React.FC<{ user: UserProfile }> = ({ user }) => {
             <h2 className="mb-3 text-xs font-semibold text-[#D4AF37]">Users & Roles</h2>
             <div className="space-y-2 text-xs">
               {users.map((u) => (
-                <div key={u.id} className="flex justify-between rounded bg-[#070B16] p-2.5">
-                  <div><div className="font-semibold">{u.name}</div><div className="text-[#C9C0AE]">{u.email}</div></div>
-                  <span className="rounded bg-[#D4AF37]/20 px-2 py-0.5 text-[10px] font-semibold text-[#D4AF37] self-center">{u.role}</span>
+                <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-[#070B16] p-2.5">
+                  <div>
+                    <div className="font-semibold">{u.name} {!u.isActive && <span className="text-rose-400">(Suspended)</span>}</div>
+                    <div className="text-[#C9C0AE]">{u.email}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded bg-[#D4AF37]/20 px-2 py-0.5 text-[10px] font-semibold text-[#D4AF37]">{u.role}</span>
+                    {canManageEmployees && u.id !== user.id && (
+                      <>
+                        <button type="button" onClick={() => handleToggleSuspend(u.id, !u.isActive)} className="rounded border border-[#D4AF37]/25 px-2 py-0.5 text-[10px] text-[#EAE2D0]">
+                          {u.isActive ? 'Suspend' : 'Reactivate'}
+                        </button>
+                        <button type="button" onClick={() => handleRevokeSessions(u.id)} className="rounded border border-rose-500/30 px-2 py-0.5 text-[10px] text-rose-300">
+                          Revoke Sessions
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

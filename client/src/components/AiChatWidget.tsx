@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sparkles, Send, Mic, Volume2 } from 'lucide-react';
+import { getT } from '../i18n/translations';
 import { apiRequest } from '../services/api';
-import { JathagamData } from '../types/astro';
+import { AppLanguage, JathagamData } from '../types/astro';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
+  providerUsed?: string;
+  fallbackReason?: string | null;
   facts?: string[];
   interpretations?: string[];
 }
@@ -14,22 +17,39 @@ interface Props {
   module: string;
   activeChart?: JathagamData | null;
   activeChartId?: string | null;
+  language?: AppLanguage;
 }
 
-const SUGGESTIONS = [
-  'Indha jathagathula marriage eppo nadakkum?',
-  'What does the current Dasha & Bhukti indicate for career?',
-  'Explain today Rahu Kalam & auspicious timings',
-  'இந்த ஜாதகத்தில் தோஷங்கள் ஏதேனும் உள்ளதா?',
-];
+const SUGGESTIONS_BY_LANG: Record<AppLanguage, string[]> = {
+  en: [
+    'When does marriage appear favorable in this chart?',
+    'What does the current Dasha & Bhukti indicate for career?',
+    'Explain today Rahu Kalam & auspicious timings',
+    'Are there any doshas present in this horoscope?',
+  ],
+  ta: [
+    'இந்த ஜாதகத்தில் திருமணம் எப்போது நடைபெறும்?',
+    'தற்போதைய தசா புக்தி தொழில் வளர்ச்சிக்கு எப்படி உள்ளது?',
+    'இன்றைய ராகு காலம் மற்றும் சுப நேரங்களைக் கூறுங்கள்',
+    'இந்த ஜாதகத்தில் தோஷங்கள் ஏதேனும் உள்ளதா?',
+  ],
+  tanglish: [
+    'Indha jathagathula marriage eppo nadakkum?',
+    'Ippodhaiya Dasha Bhukti velai matrum thozhilukku epdi irukku?',
+    'Indraya Rahu Kaalam matrum nalla neram sollu',
+    'Indha jathagathula dosham edhaavadhu irukkaa?',
+  ],
+};
 
-export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChartId }) => {
+export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChartId, language = 'en' }) => {
+  const t = getT(language);
   const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: 'assistant',
-      text: 'Vanakkam! Ask me anything in Tamil, English, or Tanglish. I separate verified astrological calculations from traditional interpretations.',
-    },
+    { role: 'assistant', text: t.ai.greeting },
   ]);
+
+  useEffect(() => {
+    setMessages([{ role: 'assistant', text: t.ai.greeting }]);
+  }, [language]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -42,12 +62,15 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
     try {
       const res = await apiRequest<{
         reply: string;
+        providerUsed?: string;
+        fallbackReason?: string | null;
         calculatedFacts: string[];
         traditionalInterpretations: string[];
       }>('/ai/chat', {
         method: 'POST',
         body: JSON.stringify({
           message: trimmed,
+          language,
           module,
           chartId: activeChartId ?? undefined,
           chart: activeChart ?? undefined,
@@ -58,6 +81,8 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
         {
           role: 'assistant',
           text: res.reply,
+          providerUsed: res.providerUsed,
+          fallbackReason: res.fallbackReason,
           facts: res.calculatedFacts,
           interpretations: res.traditionalInterpretations,
         },
@@ -96,18 +121,18 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[#D4AF37]" />
           <h3 className="font-serif-luxury text-sm font-semibold text-[#D4AF37]">
-            AI Jyotisha Assistant (Tamil • English • Tanglish)
+            {t.ai.title}
           </h3>
         </div>
         {activeChart && (
           <span className="rounded bg-[#D4AF37]/15 px-2 py-0.5 text-[10px] text-[#D4AF37]">
-            Chart: {activeChart.input.name}
+            {activeChart.input.name}
           </span>
         )}
       </div>
 
       <div className="mb-3 flex flex-wrap gap-1.5">
-        {SUGGESTIONS.map((s) => (
+        {SUGGESTIONS_BY_LANG[language].map((s) => (
           <button
             key={s}
             type="button"
@@ -131,17 +156,25 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
           >
             <div className="whitespace-pre-wrap">{m.text}</div>
             {m.role === 'assistant' && (
-              <button
-                type="button"
-                onClick={() => speak(m.text)}
-                className="mt-1.5 inline-flex items-center gap-1 text-[10px] text-[#D4AF37] hover:underline"
-              >
-                <Volume2 className="h-3 w-3" /> Listen
-              </button>
+              <div className="mt-1.5 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => speak(m.text)}
+                  className="inline-flex items-center gap-1 text-[10px] text-[#D4AF37] hover:underline"
+                >
+                  <Volume2 className="h-3 w-3" /> {t.ai.listen}
+                </button>
+                {m.providerUsed && (
+                  <span className="text-[10px] text-[#C9C0AE]/70">
+                    Provider: {m.providerUsed}
+                    {m.fallbackReason ? ` (${m.fallbackReason})` : ''}
+                  </span>
+                )}
+              </div>
             )}
           </div>
         ))}
-        {loading && <div className="text-xs italic text-[#D4AF37]">Analyzing planetary factors...</div>}
+        {loading && <div className="text-xs italic text-[#D4AF37]">{t.ai.analyzing}</div>}
       </div>
 
       <form
@@ -162,7 +195,7 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask in Tamil, English, or Tanglish..."
+          placeholder={t.ai.placeholder}
           className="flex-1 rounded-lg border border-[#D4AF37]/30 bg-[#070B16] px-3 py-2 text-xs text-[#FBF8F1] focus:border-[#D4AF37] focus:outline-none"
         />
         <button
@@ -170,7 +203,7 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
           disabled={loading}
           className="flex items-center gap-1 rounded-lg bg-[#D4AF37] px-3 py-2 text-xs font-semibold text-[#070B16] disabled:opacity-50"
         >
-          <Send className="h-3.5 w-3.5" /> Ask
+          <Send className="h-3.5 w-3.5" /> {t.ai.ask}
         </button>
       </form>
     </div>

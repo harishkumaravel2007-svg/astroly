@@ -1,6 +1,7 @@
 export type CalculationMethod = 'VAKYA' | 'DRIK';
 export type AyanamsaType = 'LAHIRI' | 'VAKYA_TRADITIONAL' | 'RAMAN' | 'KP';
-export type AppLanguage = 'en' | 'ta' | 'bilingual';
+export type AppLanguage = 'ta' | 'en' | 'tanglish';
+export type PdfLanguage = 'ta' | 'en' | 'tanglish' | 'bilingual';
 
 export type ModuleKey =
   | 'dashboard'
@@ -25,7 +26,16 @@ export interface UserProfile {
   id: string;
   email: string;
   name: string;
-  role: 'OWNER' | 'ADMINISTRATOR' | 'OPERATOR';
+  role:
+    | 'OWNER'
+    | 'SUPER_ADMIN'
+    | 'ADMIN'
+    | 'ADMINISTRATOR'
+    | 'SENIOR_ASTROLOGER'
+    | 'ASTROLOGER'
+    | 'OPERATOR'
+    | 'ACCOUNTANT'
+    | 'VIEWER';
   languagePref: AppLanguage;
   permissions: string[];
 }

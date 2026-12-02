@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Printer, RefreshCw, AlertCircle } from 'lucide-react';
-import { apiRequest } from '../services/api';
+import { getT } from '../i18n/translations';
+import { apiRequest, openProtectedPdf } from '../services/api';
 import { AppLanguage, CalculationMethod, LocationPreset, PanchangamData } from '../types/astro';
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, language, onRefresh }) => {
+  const t = getT(language);
   const [tab, setTab] = useState<'daily' | 'monthly' | 'annual'>('daily');
   const [date, setDate] = useState(panchangam?.date || new Date().toISOString().slice(0, 10));
   const [method, setMethod] = useState<CalculationMethod>(panchangam?.calculationMethod || 'VAKYA');
@@ -19,6 +21,27 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
   const [annualObs, setAnnualObs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [prokeralaRef, setProkeralaRef] = useState<any>(null);
+  const [prokeralaErr, setProkeralaErr] = useState<string | null>(null);
+
+  const handleLoadProkeralaRef = async () => {
+    setProkeralaErr(null);
+    try {
+      const res = await apiRequest('/prokerala/panchang', {
+        method: 'POST',
+        body: JSON.stringify({
+          date,
+          latitude: currentLoc.latitude,
+          longitude: currentLoc.longitude,
+          timezone: currentLoc.timezone,
+          la: language === 'ta' ? 'ta' : 'en',
+        }),
+      });
+      setProkeralaRef(res);
+    } catch (err: any) {
+      setProkeralaErr(err.message || 'Prokerala reference unavailable');
+    }
+  };
 
   const currentLoc = locations.find((l) => l.name === selectedLocName) || locations[0] || {
     name: 'Chennai, India',
@@ -87,8 +110,8 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
           payload: panchangam,
         }),
       });
+      await openProtectedPdf(res.report.storagePath);
       setPdfUrl(res.report.storagePath);
-      window.open(res.report.storagePath, '_blank');
     } finally {
       setLoading(false);
     }
@@ -99,10 +122,10 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222]/90 p-5">
         <div>
           <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">
-            Vakya Panchangam (வாக்கிய பஞ்சாங்கம்)
+            {t.panchangam.title}
           </h1>
           <p className="text-xs text-[#C9C0AE]">
-            Primary: Vakya Tradition (Surya Siddhanta / Vakyakarana) • Separate Drik Ganitha Engine
+            {t.panchangam.subtitle}
           </p>
         </div>
 
@@ -129,27 +152,27 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
             onChange={(e) => setMethod(e.target.value as CalculationMethod)}
             className="rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs font-semibold text-[#D4AF37]"
           >
-            <option value="VAKYA">Vakya Panchangam (Primary)</option>
-            <option value="DRIK">Drik Ganitha (Astronomical)</option>
+            <option value="VAKYA">{t.common.vakyaLabel}</option>
+            <option value="DRIK">{t.common.drikLabel}</option>
           </select>
           <button
             onClick={handleLoadDaily}
             className="flex items-center gap-1 rounded-lg bg-[#D4AF37] px-3 py-1.5 text-xs font-semibold text-[#070B16]"
           >
-            <RefreshCw className="h-3.5 w-3.5" /> Calculate
+            <RefreshCw className="h-3.5 w-3.5" /> {t.common.calculate}
           </button>
           <button
             onClick={handleExportPdf}
             disabled={loading}
             className="flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs text-[#FBF8F1]"
           >
-            <Download className="h-3.5 w-3.5 text-[#D4AF37]" /> PDF
+            <Download className="h-3.5 w-3.5 text-[#D4AF37]" /> {t.common.exportPdf}
           </button>
           <button
             onClick={() => window.print()}
             className="flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs text-[#FBF8F1]"
           >
-            <Printer className="h-3.5 w-3.5 text-[#D4AF37]" /> Print
+            <Printer className="h-3.5 w-3.5 text-[#D4AF37]" /> {t.common.print}
           </button>
         </div>
       </div>
@@ -220,10 +243,29 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
 
           {/* Discrepancy Report */}
           <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5">
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#D4AF37]">
-              <AlertCircle className="h-4 w-4" />
-              Vakya vs Drik Calculation Discrepancy Report (Transparent Audit)
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#D4AF37]">
+                <AlertCircle className="h-4 w-4" />
+                {t.panchangam.discrepancyTitle}
+              </div>
+              <button
+                type="button"
+                onClick={handleLoadProkeralaRef}
+                className="rounded-lg border border-[#D4AF37]/35 bg-[#121B31] px-3 py-1 text-xs text-[#D4AF37] hover:bg-[#D4AF37]/10"
+              >
+                Compare with Prokerala Reference
+              </button>
             </div>
+            {prokeralaErr && <div className="mb-2 text-xs text-amber-300">{prokeralaErr}</div>}
+            {prokeralaRef && (
+              <div className="mb-3 rounded-lg border border-[#D4AF37]/25 bg-[#070B16] p-3 text-xs text-[#EAE2D0]">
+                <strong className="text-[#D4AF37]">Prokerala External Reference ({prokeralaRef.ayanamsa}):</strong>{' '}
+                {prokeralaRef.disclaimer}
+                <pre className="mt-1 max-h-32 overflow-auto text-[10px] text-[#C9C0AE]">
+                  {JSON.stringify(prokeralaRef.raw?.data || prokeralaRef.raw, null, 2).slice(0, 600)}
+                </pre>
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>

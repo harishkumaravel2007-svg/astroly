@@ -17,10 +17,11 @@ model Role {
 }
 
 model Permission {
-  id          String           @id @default(cuid())
-  code        String           @unique // e.g. customers:write, settings:manage, backup:run
-  description String?
-  roles       RolePermission[]
+  id            String                   @id @default(cuid())
+  code          String                   @unique // e.g. customers:write, settings:manage, backup:run
+  description   String?
+  roles         RolePermission[]
+  userOverrides UserPermissionOverride[]
 }
 
 model RolePermission {
@@ -33,23 +34,35 @@ model RolePermission {
 }
 
 model User {
-  id           String           @id @default(cuid())
-  email        String           @unique
-  name         String
-  passwordHash String
-  roleId       String
-  role         Role             @relation(fields: [roleId], references: [id])
-  isActive     Boolean          @default(true)
-  languagePref String           @default("en") // en | ta | bilingual
-  lastLoginAt  DateTime?
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
-  customers    Customer[]
-  charts       HoroscopeChart[]
-  marriageReps MarriageReport[]
-  chatHistory  ChatHistory[]
-  pdfReports   PDFReport[]
-  auditLogs    AuditLog[]
+  id                     String               @id @default(cuid())
+  email                  String               @unique
+  name                   String
+  passwordHash           String
+  roleId                 String
+  role                   Role                 @relation(fields: [roleId], references: [id])
+  isActive               Boolean              @default(true)
+  languagePref           String               @default("en") // en | ta | tanglish
+  failedLoginAttempts    Int                  @default(0)
+  lockedUntil            DateTime?
+  passwordChangedAt      DateTime?
+  twoFactorEnabled       Boolean              @default(false)
+  twoFactorSecret        String?
+  twoFactorRecoveryCodes String?              // JSON array of SHA-256 hashed recovery codes
+  lastLoginAt            DateTime?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  customers              Customer[]
+  charts                 HoroscopeChart[]
+  marriageReps           MarriageReport[]
+  chatHistory            ChatHistory[]
+  pdfReports             PDFReport[]
+  auditLogs              AuditLog[]
+  sessions               UserSession[]
+  passwordHistory        PasswordHistory[]
+  otpVerifications       OtpVerification[]
+  passwordResetTokens    PasswordResetToken[]
+  permissionOverrides    UserPermissionOverride[]
+  sentInvitations        UserInvitation[]     @relation("InvitedBy")
 }
 
 model Customer {
@@ -219,6 +232,7 @@ model PDFReport {
   fileName         String
   storagePath      String
   fileSizeBytes    Int
+  payloadJson      String?
   customerId       String?
   customer         Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
   chartId          String?
@@ -246,4 +260,143 @@ model AuditLog {
   details    String?
   ipAddress  String?
   createdAt  DateTime @default(now())
+}
+
+model UserSession {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenId      String    @unique
+  deviceInfo   String?
+  ipAddress    String?
+  userAgent    String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  lastActiveAt DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model PasswordHistory {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OtpVerification {
+  id          String    @id @default(cuid())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email       String
+  purpose     String    @default("PASSWORD_RESET")
+  otpHash     String
+  attempts    Int       @default(0)
+  resendCount Int       @default(1)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([email, purpose])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model UserPermissionOverride {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  granted      Boolean    @default(true) // true = explicit grant, false = explicit revoke
+  createdAt    DateTime   @default(now())
+
+  @@unique([userId, permissionId])
+}
+
+model UserInvitation {
+  id          String    @id @default(cuid())
+  email       String
+  name        String
+  roleName    String
+  tokenHash   String    @unique
+  invitedById String
+  invitedBy   User      @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([email])
+}
+
+model PdfDownloadTicket {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  fileName  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model BackupRecord {
+  id             String   @id @default(cuid())
+  fileName       String   @unique
+  storagePath    String
+  checksumSha256 String
+  schemaVersion  String
+  triggerType    String   @default("MANUAL") // MANUAL | SCHEDULED | PRE_RESTORE
+  status         String   @default("VERIFIED") // VERIFIED | FAILED
+  sizeBytes      Int
+  encrypted      Boolean  @default(true)
+  errorMessage   String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+}
+
+model License {
+  id               String              @id @default(cuid())
+  licenseKeyHash   String              @unique
+  keyPrefix        String
+  planType         String              // TRIAL | MONTHLY | YEARLY
+  status           String              @default("ACTIVE") // ACTIVE | EXPIRED | REVOKED | SUSPENDED
+  paymentStatus    String              @default("MANUAL_OWNER_ISSUED") // TRIAL | MANUAL_OWNER_ISSUED | VERIFIED_GATEWAY
+  maxDevices       Int                 @default(1)
+  offlineGraceDays Int                 @default(7)
+  issuedById       String?
+  issuedAt         DateTime            @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  notes            String?
+  activations      LicenseActivation[]
+}
+
+model LicenseActivation {
+  id                String    @id @default(cuid())
+  licenseId         String
+  license           License   @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  deviceHash        String
+  deviceLabel       String?
+  lastVerifiedAt    DateTime  @default(now())
+  lastServerClockMs BigInt    @default(0)
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@unique([licenseId, deviceHash])
 }

@@ -19,7 +19,7 @@ import {
 import { LoginPage } from './pages/LoginPage';
 import { PanchangamPage } from './pages/PanchangamPage';
 import { PredictionsPage } from './pages/PredictionsPage';
-import { apiRequest, getToken, setToken } from './services/api';
+import { apiRequest, getToken, openProtectedPdf, setToken } from './services/api';
 import {
   AppLanguage,
   CalculationMethod,
@@ -34,7 +34,10 @@ export function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeModule, setActiveModule] = useState<ModuleKey>('dashboard');
-  const [language, setLanguage] = useState<AppLanguage>('bilingual');
+  const [language, setLanguage] = useState<AppLanguage>(() => {
+    const saved = localStorage.getItem('vakya_astro_lang');
+    return saved === 'ta' || saved === 'en' || saved === 'tanglish' ? saved : 'en';
+  });
   const [globalSearch, setGlobalSearch] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
 
@@ -52,10 +55,28 @@ export function App() {
       return;
     }
     apiRequest<{ user: UserProfile }>('/auth/me')
-      .then((res) => setUser(res.user))
+      .then((res) => {
+        setUser(res.user);
+        const pref = res.user.languagePref;
+        if (pref === 'ta' || pref === 'en' || pref === 'tanglish') {
+          setLanguage(pref);
+          localStorage.setItem('vakya_astro_lang', pref);
+        }
+      })
       .catch(() => setToken(null))
       .finally(() => setCheckingAuth(false));
   }, []);
+
+  const handleLanguageChange = (lang: AppLanguage) => {
+    setLanguage(lang);
+    localStorage.setItem('vakya_astro_lang', lang);
+    if (user) {
+      apiRequest('/auth/language', {
+        method: 'PUT',
+        body: JSON.stringify({ languagePref: lang }),
+      }).catch(() => {});
+    }
+  };
 
   const loadPanchangam = async (
     date = new Date().toISOString().slice(0, 10),
@@ -92,7 +113,12 @@ export function App() {
       .catch(() => {});
   }, [user]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await apiRequest('/auth/logout', { method: 'POST' });
+    } catch {
+      // Proceed to clear local session even if server unreachable
+    }
     setToken(null);
     setUser(null);
   };
@@ -111,7 +137,7 @@ export function App() {
           payload: activeChart,
         }),
       });
-      window.open(res.report.storagePath, '_blank');
+      await openProtectedPdf(res.report.storagePath);
     }
   };
 
@@ -124,7 +150,19 @@ export function App() {
   }
 
   if (!user) {
-    return <LoginPage onLoginSuccess={(u) => setUser(u)} />;
+    return (
+      <LoginPage
+        language={language}
+        onLanguageChange={handleLanguageChange}
+        onLoginSuccess={(u) => {
+          setUser(u);
+          if (u.languagePref === 'ta' || u.languagePref === 'en' || u.languagePref === 'tanglish') {
+            setLanguage(u.languagePref);
+            localStorage.setItem('vakya_astro_lang', u.languagePref);
+          }
+        }}
+      />
+    );
   }
 
   const notifications = panchangam
@@ -142,7 +180,7 @@ export function App() {
       user={user}
       onLogout={handleLogout}
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={handleLanguageChange}
       globalSearch={globalSearch}
       onGlobalSearch={setGlobalSearch}
       onOpenVoice={() => setVoiceOpen(true)}
@@ -153,6 +191,7 @@ export function App() {
           panchangam={panchangam}
           recentCustomers={recentCustomers}
           recentCharts={recentCharts}
+          language={language}
           onNavigate={setActiveModule}
           onSelectChart={(ch, id) => {
             setActiveChart(ch);
@@ -184,7 +223,7 @@ export function App() {
       )}
 
       {activeModule === 'marriage' && <MarriagePage locations={locations} language={language} />}
-      {activeModule === 'predictions' && <PredictionsPage activeChart={activeChart} activeChartId={activeChartId} />}
+      {activeModule === 'predictions' && <PredictionsPage activeChart={activeChart} activeChartId={activeChartId} language={language} />}
       {activeModule === 'dasha' && <DashaBhuktiPage activeChart={activeChart} />}
       {activeModule === 'transit' && <TransitPage panchangam={panchangam} activeChart={activeChart} />}
       {activeModule === 'muhurtham' && <MuhurthamPage locations={locations} />}
@@ -199,19 +238,17 @@ export function App() {
             <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">
               AI Astrology Chat Assistant
             </h1>
-            <p className="text-xs text-[#C9C0AE]">
-              Supports Tamil, English & Tanglish with saved Jathagam context and strict fact vs interpretation separation
-            </p>
           </div>
-          <AiChatWidget module="chat" activeChart={activeChart} activeChartId={activeChartId} />
+          <AiChatWidget module="chat" activeChart={activeChart} activeChartId={activeChartId} language={language} />
         </div>
       )}
-      {activeModule === 'reports' && <ReportsPage />}
-      {activeModule === 'customers' && <CustomersPage initialSearch={globalSearch} />}
-      {activeModule === 'settings' && <SettingsPage user={user} />}
+      {activeModule === 'reports' && <ReportsPage language={language} />}
+      {activeModule === 'customers' && <CustomersPage initialSearch={globalSearch} language={language} />}
+      {activeModule === 'settings' && <SettingsPage user={user} language={language} />}
 
       <VoiceAssistantModal
         open={voiceOpen}
+        language={language}
         onClose={() => setVoiceOpen(false)}
         onNavigate={setActiveModule}
         onSearch={(q) => {

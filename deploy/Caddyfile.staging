@@ -1,0 +1,20 @@
+# VAKYA ASTRO – Isolated Staging Caddyfile (Local TLS on :8444 -> Staging Server :4001)
+
+https://localhost:8444 {
+	tls internal
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	reverse_proxy 127.0.0.1:4001 {
+		health_uri /api/health
+		health_interval 30s
+		health_timeout 5s
+	}
+}

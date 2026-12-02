@@ -1,0 +1,21 @@
+# VAKYA ASTRO – Production HTTPS Reverse Proxy (Caddy 2)
+# Local TLS verification: https://localhost:8443 (internal CA)
+# For public production domain, replace `:8443` with `astro.yourdomain.com` and remove `tls internal`.
+
+https://localhost:8443 {
+	tls internal
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	reverse_proxy 127.0.0.1:4000 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Real-IP {remote_host}
+	}
+}

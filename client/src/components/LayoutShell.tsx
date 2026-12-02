@@ -5,6 +5,7 @@ import {
   MessageSquare, FileText, Users, Settings, ChevronLeft, ChevronRight,
   Search, Bell, Mic, LogOut, Menu, PlusCircle
 } from 'lucide-react';
+import { getT } from '../i18n/translations';
 import { AppLanguage, ModuleKey, UserProfile } from '../types/astro';
 
 export const SIDEBAR_ITEMS: Array<{ key: ModuleKey; label: string; tamil: string; icon: React.ComponentType<any> }> = [
@@ -57,6 +58,7 @@ export const LayoutShell: React.FC<Props> = ({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const t = getT(language);
 
   const todayDisplay = new Date().toLocaleDateString('en-IN', {
     weekday: 'short',
@@ -66,7 +68,7 @@ export const LayoutShell: React.FC<Props> = ({
   });
 
   return (
-    <div className="relative flex min-h-screen bg-[#070B16] text-[#FBF8F1]">
+    <div className="relative flex min-h-screen overflow-x-hidden bg-[#070B16] text-[#FBF8F1]">
       {/* SUBTLE THIRUVALLUVAR BACKGROUND WATERMARK (Every Page) */}
       <div className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden">
         <img
@@ -92,9 +94,9 @@ export const LayoutShell: React.FC<Props> = ({
               />
               <div>
                 <div className="font-serif-luxury text-sm font-bold tracking-wider text-[#D4AF37]">
-                  VAKYA ASTRO
+                  {t.appTitle}
                 </div>
-                <div className="text-[10px] text-[#C9C0AE]">Professional Edition</div>
+                <div className="text-[10px] text-[#C9C0AE]">{t.edition}</div>
               </div>
             </div>
           )}
@@ -128,7 +130,7 @@ export const LayoutShell: React.FC<Props> = ({
                 <Icon className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <span className="truncate">
-                    {language === 'ta' ? item.tamil : item.label}
+                    {t.nav[item.key]}
                   </span>
                 )}
               </button>
@@ -157,7 +159,7 @@ export const LayoutShell: React.FC<Props> = ({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && globalSearch.trim()) onSelectModule('customers');
                 }}
-                placeholder="Search customers, charts, reports..."
+                placeholder={t.common.searchPlaceholder}
                 className="w-60 rounded-lg border border-[#D4AF37]/25 bg-[#070B16] py-1.5 pl-8 pr-3 text-xs text-[#FBF8F1] focus:border-[#D4AF37] focus:outline-none md:w-72"
               />
             </div>
@@ -173,28 +175,29 @@ export const LayoutShell: React.FC<Props> = ({
               onClick={() => onSelectModule('jathagam')}
               className="hidden items-center gap-1 rounded-lg bg-[#D4AF37]/15 px-2.5 py-1.5 text-xs font-medium text-[#D4AF37] hover:bg-[#D4AF37]/25 sm:flex"
             >
-              <PlusCircle className="h-3.5 w-3.5" /> New Jathagam
+              <PlusCircle className="h-3.5 w-3.5" /> {t.common.newJathagam}
             </button>
 
             {/* Language Selector */}
             <select
+              aria-label="Language Selector"
               value={language}
               onChange={(e) => onLanguageChange(e.target.value as AppLanguage)}
               className="rounded-lg border border-[#D4AF37]/25 bg-[#121B31] px-2 py-1.5 text-xs text-[#FBF8F1] focus:outline-none"
             >
-              <option value="bilingual">EN / தமிழ்</option>
-              <option value="en">English</option>
               <option value="ta">தமிழ்</option>
+              <option value="en">English</option>
+              <option value="tanglish">Tanglish</option>
             </select>
 
             {/* Voice Assistant */}
             <button
               onClick={onOpenVoice}
-              title="Voice Assistant"
+              title={t.common.voice}
               className="flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#D4AF37] to-[#B8860B] px-2.5 py-1.5 text-xs font-semibold text-[#070B16] shadow hover:brightness-110"
             >
               <Mic className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Voice</span>
+              <span className="hidden md:inline">{t.common.voice}</span>
             </button>
 
             {/* Notifications */}

@@ -92,8 +92,10 @@ export function computeVakyaPlanets(
     const sunAnomaly = degToRad(sunMean - MANDA_APOGEE.Sun);
     const sunTrue = normalizeDeg(sunMean - MANDA_EPICYCLE_DEG.Sun * Math.sin(sunAnomaly));
 
-    // 2. Moon (Chandra) - 248-day Chandravakya anomaly cycle + Manda-phala + Evection term
-    const moonMean = meanLongitude(aha, REVOLUTIONS.Moon);
+    // 2. Moon (Chandra) - 248-day Chandravakya anomaly cycle + Manda-phala + Evection term + Vakyakarana Bija
+    // Vakyakarana Bija (~+7.4° at Kali 5100+) corrects secular lunar drift over 5,127 years since Kaliyuga epoch
+    const moonBijaDeg = 7.4;
+    const moonMean = meanLongitude(aha, REVOLUTIONS.Moon, moonBijaDeg);
     const moonApogee = meanLongitude(aha, REVOLUTIONS.MoonApogee, 90.0);
     const moonAnomaly = degToRad(moonMean - moonApogee);
     // Classical Chandravakya primary + secondary harmonic

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Download, Printer, Sparkles } from 'lucide-react';
 import { AiChatWidget } from '../components/AiChatWidget';
 import { SouthIndianChart } from '../components/SouthIndianChart';
-import { apiRequest } from '../services/api';
+import { getT } from '../i18n/translations';
+import { apiRequest, openProtectedPdf } from '../services/api';
 import { AppLanguage, AyanamsaType, CalculationMethod, JathagamData, LocationPreset } from '../types/astro';
 
 interface Props {
@@ -20,6 +21,7 @@ export const JathagamPage: React.FC<Props> = ({
   language,
   onChartGenerated,
 }) => {
+  const t = getT(language);
   const [name, setName] = useState(activeChart?.input.name || 'Aravindh Subramanian');
   const [gender, setGender] = useState(activeChart?.input.gender || 'Male');
   const [birthDate, setBirthDate] = useState(activeChart?.input.birthDate || '1994-06-15');
@@ -88,7 +90,7 @@ export const JathagamPage: React.FC<Props> = ({
           payload: activeChart,
         }),
       });
-      window.open(res.report.storagePath, '_blank');
+      await openProtectedPdf(res.report.storagePath);
     } finally {
       setLoading(false);
     }
@@ -104,10 +106,10 @@ export const JathagamPage: React.FC<Props> = ({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">
-              Jathagam Generator (ஜாதக கணிதம்)
+              {t.jathagam.title}
             </h1>
             <p className="text-xs text-[#C9C0AE]">
-              Rasi, Navamsa, D1–D60 Vargas, 12 Houses, Dasha/Bhukti/Antara, Ashtakavarga & Shadbala
+              {t.jathagam.subtitle}
             </p>
           </div>
           {activeChart && (
@@ -117,14 +119,14 @@ export const JathagamPage: React.FC<Props> = ({
                 onClick={handlePdf}
                 className="flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs text-[#FBF8F1]"
               >
-                <Download className="h-3.5 w-3.5 text-[#D4AF37]" /> Export PDF
+                <Download className="h-3.5 w-3.5 text-[#D4AF37]" /> {t.common.exportPdf}
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
                 className="flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs text-[#FBF8F1]"
               >
-                <Printer className="h-3.5 w-3.5 text-[#D4AF37]" /> Print
+                <Printer className="h-3.5 w-3.5 text-[#D4AF37]" /> {t.common.print}
               </button>
             </div>
           )}
@@ -239,7 +241,7 @@ export const JathagamPage: React.FC<Props> = ({
               className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#D4AF37] to-[#B8860B] py-2 text-xs font-semibold text-[#070B16]"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {loading ? 'Calculating...' : 'Generate & Save Jathagam'}
+              {loading ? t.common.calculating : t.jathagam.generateBtn}
             </button>
           </div>
         </div>
@@ -370,7 +372,7 @@ export const JathagamPage: React.FC<Props> = ({
           </div>
 
           {/* AI CHAT INSIDE JATHAGAM */}
-          <AiChatWidget module="jathagam" activeChart={activeChart} activeChartId={activeChartId} />
+          <AiChatWidget module="jathagam" activeChart={activeChart} activeChartId={activeChartId} language={language} />
         </>
       )}
     </div>

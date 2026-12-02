@@ -86,5 +86,111 @@ describe('VAKYA ASTRO API Integration Tests', () => {
     expect(ai.status).toBe(200);
     expect(ai.body.languageDetected).toBe('tanglish');
     expect(ai.body.calculatedFacts.length).toBeGreaterThan(0);
+  }, 30000);
+
+  it('supports Customer CRUD, duplicate prevention, and complete Customer -> Jathagam -> Predictions -> PDF workflow', async () => {
+    const uniquePhone = `+91 98${Date.now().toString().slice(-8)}`;
+    const created = await request(app)
+      .post('/api/customers')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        fullName: 'Phase3 Workflow Native',
+        gender: 'Male',
+        phone: uniquePhone,
+        email: 'phase3@example.com',
+        tags: ['VIP', 'Phase3'],
+      });
+    expect(created.status).toBe(201);
+    const customerId = created.body.customer.id;
+
+    // Duplicate phone rejected with 409
+    const dup = await request(app)
+      .post('/api/customers')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ fullName: 'Duplicate Native', phone: uniquePhone });
+    expect(dup.status).toBe(409);
+
+    // Search & Update
+    const search = await request(app)
+      .get('/api/customers?q=Phase3')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(search.status).toBe(200);
+    expect(search.body.customers.some((c: any) => c.id === customerId)).toBe(true);
+
+    const updated = await request(app)
+      .put(`/api/customers/${customerId}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ fullName: 'Phase3 Workflow Updated', phone: uniquePhone, tags: ['Updated'] });
+    expect(updated.status).toBe(200);
+    expect(updated.body.customer.fullName).toBe('Phase3 Workflow Updated');
+
+    // Generate Jathagam -> Predictions -> PDF
+    const jath = await request(app)
+      .post('/api/jathagam/generate')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        customerId,
+        name: 'Phase3 Workflow Updated',
+        birthDate: '1993-04-14',
+        birthTime: '07:15:00',
+        birthPlace: 'Chennai, India',
+        latitude: 13.0827,
+        longitude: 80.2707,
+        timezone: 'Asia/Kolkata',
+        calculationMethod: 'VAKYA',
+      });
+    expect(jath.status).toBe(200);
+    expect(jath.body.chart.divisionalCharts.D1).toBeTruthy();
+    expect(jath.body.chart.divisionalCharts.D9).toBeTruthy();
+    expect(jath.body.chart.dashas).toHaveLength(9);
+
+    const preds = await request(app)
+      .post('/api/predictions/generate')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ chart: jath.body.chart, chartId: jath.body.savedChartId });
+    expect(preds.status).toBe(200);
+    expect(preds.body.predictions).toHaveLength(12);
+
+    const pdf = await request(app)
+      .post('/api/reports/pdf')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        reportType: 'JATHAGAM',
+        language: 'ta',
+        title: 'Phase3 Jathagam TA',
+        customerId,
+        chartId: jath.body.savedChartId,
+        payload: jath.body.chart,
+      });
+    expect(pdf.status).toBe(201);
+    expect(pdf.body.report.fileName).toContain('_ta_');
+    expect(pdf.body.report.fileSizeBytes).toBeGreaterThan(10000);
+
+    // Cleanup customer
+    const del = await request(app)
+      .delete(`/api/customers/${customerId}`)
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(del.status).toBe(200);
+    expect(del.body.deleted).toBe(true);
+  }, 20000);
+
+  it('persists language preference across ta, en, tanglish and rejects invalid JWTs', async () => {
+    const badJwt = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer invalid.jwt.token');
+    expect(badJwt.status).toBe(401);
+
+    for (const lang of ['ta', 'tanglish', 'en']) {
+      const setRes = await request(app)
+        .put('/api/auth/language')
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ languagePref: lang });
+      expect(setRes.status).toBe(200);
+
+      const me = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${ownerToken}`);
+      expect(me.body.user.languagePref).toBe(lang);
+    }
   });
 });

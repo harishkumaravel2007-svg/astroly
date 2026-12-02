@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Compass, RefreshCw } from 'lucide-react';
+import { getT } from '../i18n/translations';
 import { apiRequest } from '../services/api';
-import { JathagamData } from '../types/astro';
+import { AppLanguage, JathagamData } from '../types/astro';
 
 interface Props {
   activeChart: JathagamData | null;
   activeChartId: string | null;
+  language: AppLanguage;
 }
 
-export const PredictionsPage: React.FC<Props> = ({ activeChart, activeChartId }) => {
+export const PredictionsPage: React.FC<Props> = ({ activeChart, activeChartId, language }) => {
+  const t = getT(language);
   const [predictions, setPredictions] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -33,7 +36,7 @@ export const PredictionsPage: React.FC<Props> = ({ activeChart, activeChartId })
   if (!activeChart) {
     return (
       <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-8 text-center text-sm text-[#C9C0AE]">
-        Please generate or select a customer Jathagam first to view 12-category Horoscope Predictions.
+        {t.predictions.selectFirst}
       </div>
     );
   }
@@ -43,10 +46,10 @@ export const PredictionsPage: React.FC<Props> = ({ activeChart, activeChartId })
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5">
         <div>
           <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">
-            Horoscope Predictions Engine ({activeChart.input.name})
+            {t.predictions.title} ({activeChart.input.name})
           </h1>
           <p className="text-xs text-[#C9C0AE]">
-            Synthesizes D1, Vargas, Dasha/Bhukti, Gochara transits, Aspects & {activeChart.calculationMethod} tradition
+            {t.predictions.subtitle}
           </p>
         </div>
         <button
@@ -54,7 +57,7 @@ export const PredictionsPage: React.FC<Props> = ({ activeChart, activeChartId })
           disabled={loading}
           className="flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#070B16]"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> {loading ? 'Analyzing...' : 'Refresh Predictions'}
+          <RefreshCw className="h-3.5 w-3.5" /> {loading ? t.common.calculating : t.predictions.refreshBtn}
         </button>
       </div>
 

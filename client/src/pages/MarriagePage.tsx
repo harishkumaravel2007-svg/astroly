@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, HeartHandshake, Printer } from 'lucide-react';
-import { apiRequest } from '../services/api';
+import { getT } from '../i18n/translations';
+import { apiRequest, openProtectedPdf } from '../services/api';
 import { AppLanguage, CalculationMethod, LocationPreset } from '../types/astro';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
+  const t = getT(language);
   const [bride, setBride] = useState({
     name: 'Divya Bharathi',
     birthDate: '1997-05-12',
@@ -65,7 +67,7 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
           payload: result,
         }),
       });
-      window.open(res.report.storagePath, '_blank');
+      await openProtectedPdf(res.report.storagePath);
     } finally {
       setLoading(false);
     }
@@ -88,10 +90,10 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">
-              Thirumana Porutham (திருமணப் பொருத்தம்)
+              {t.marriage.title}
             </h1>
             <p className="text-xs text-[#C9C0AE]">
-              Traditional 10 Porutham, Rajju, Vedhai, Kuja Dosham, 7th House, Venus/Jupiter & Dasha Compatibility
+              {t.marriage.subtitle}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -200,7 +202,7 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
           className="mt-4 flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#D4AF37] to-[#B8860B] px-5 py-2 text-xs font-semibold text-[#070B16]"
         >
           <HeartHandshake className="h-4 w-4" />
-          {loading ? 'Evaluating Compatibility...' : 'Evaluate 10 Porutham & Horoscope Compatibility'}
+          {loading ? t.marriage.evaluating : t.marriage.evaluateBtn}
         </button>
       </form>
 

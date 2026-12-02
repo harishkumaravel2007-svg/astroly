@@ -4,15 +4,26 @@ import { generateJathagam } from '../engines/jathagamService.js';
 
 export async function seedDatabase() {
   const permissionDefs = [
+    { code: 'dashboard:access', description: 'Access main astrologer dashboard' },
     { code: 'customers:read', description: 'View customer records' },
     { code: 'customers:write', description: 'Create and edit customer records' },
     { code: 'customers:delete', description: 'Delete customer records' },
-    { code: 'charts:generate', description: 'Generate Jathagam & Marriage charts' },
-    { code: 'reports:export', description: 'Export and print PDF reports' },
-    { code: 'users:manage', description: 'Manage operators and administrators' },
-    { code: 'settings:manage', description: 'Manage system settings & API config' },
-    { code: 'backup:manage', description: 'Run database backup and restore' },
+    { code: 'horoscopes:read', description: 'View saved horoscopes' },
+    { code: 'horoscopes:write', description: 'Generate and save horoscopes' },
+    { code: 'horoscopes:delete', description: 'Delete saved horoscopes' },
+    { code: 'astrology:calculate', description: 'Run Panchangam, Muhurtham, Prasannam, Numerology, Vastu' },
+    { code: 'marriage:match', description: 'Run 10 Porutham marriage matching' },
+    { code: 'predictions:generate', description: 'Generate 12-category predictions & AI chat' },
+    { code: 'reports:read', description: 'View PDF report library' },
+    { code: 'reports:export', description: 'Generate and download PDF reports' },
+    { code: 'employees:manage', description: 'Create, edit, invite, suspend employees & revoke sessions' },
+    { code: 'roles:manage', description: 'Assign roles and individual permission overrides' },
+    { code: 'finance:read', description: 'View financial and revenue reports' },
+    { code: 'invoices:manage', description: 'Create and manage invoices and payments' },
+    { code: 'settings:manage', description: 'Manage studio and system settings' },
+    { code: 'integrations:manage', description: 'Manage Prokerala, Gemini & OpenAI integrations' },
     { code: 'audit:read', description: 'View system audit logs' },
+    { code: 'backup:manage', description: 'Run database backup and restore' },
   ];
 
   const perms: Record<string, string> = {};
@@ -25,21 +36,75 @@ export async function seedDatabase() {
     perms[p.code] = rec.id;
   }
 
+  const allCodes = Object.keys(perms);
+  const adminCodes = [
+    'dashboard:access', 'customers:read', 'customers:write', 'customers:delete',
+    'horoscopes:read', 'horoscopes:write', 'horoscopes:delete',
+    'astrology:calculate', 'marriage:match', 'predictions:generate',
+    'reports:read', 'reports:export', 'employees:manage',
+    'finance:read', 'invoices:manage', 'settings:manage', 'audit:read',
+  ];
+
   const roleDefs: Array<{ name: string; description: string; codes: string[] }> = [
     {
       name: 'OWNER',
-      description: 'Full system ownership: users, permissions, backup, API config, all astrology modules',
-      codes: Object.keys(perms),
+      description: 'Full system ownership: users, permissions, integrations, backup, billing, all modules',
+      codes: allCodes,
+    },
+    {
+      name: 'SUPER_ADMIN',
+      description: 'Enterprise super administrator (cannot demote or remove OWNER)',
+      codes: allCodes.filter((c) => c !== 'integrations:manage'),
+    },
+    {
+      name: 'ADMIN',
+      description: 'Branch/Studio administrator: manage customers, charts, reports, employees & audit logs',
+      codes: adminCodes,
     },
     {
       name: 'ADMINISTRATOR',
-      description: 'Studio administrator: manage customers, charts, reports, and view audit logs',
-      codes: ['customers:read', 'customers:write', 'customers:delete', 'charts:generate', 'reports:export', 'audit:read'],
+      description: 'Legacy alias for ADMIN (backward-compatible, identical privileges)',
+      codes: adminCodes,
+    },
+    {
+      name: 'SENIOR_ASTROLOGER',
+      description: 'Lead astrologer: full astrology, predictions, marriage, customer CRUD, PDF export & audit read',
+      codes: [
+        'dashboard:access', 'customers:read', 'customers:write', 'customers:delete',
+        'horoscopes:read', 'horoscopes:write', 'astrology:calculate',
+        'marriage:match', 'predictions:generate', 'reports:read', 'reports:export', 'audit:read',
+      ],
+    },
+    {
+      name: 'ASTROLOGER',
+      description: 'Practicing astrologer: astrology calculations, marriage matching, predictions, customer write & PDFs',
+      codes: [
+        'dashboard:access', 'customers:read', 'customers:write',
+        'horoscopes:read', 'horoscopes:write', 'astrology:calculate',
+        'marriage:match', 'predictions:generate', 'reports:read', 'reports:export',
+      ],
     },
     {
       name: 'OPERATOR',
       description: 'Everyday astrology operator: enter details, calculate charts, generate PDFs',
-      codes: ['customers:read', 'customers:write', 'charts:generate', 'reports:export'],
+      codes: [
+        'dashboard:access', 'customers:read', 'customers:write',
+        'horoscopes:read', 'horoscopes:write', 'astrology:calculate',
+        'marriage:match', 'predictions:generate', 'reports:read', 'reports:export',
+      ],
+    },
+    {
+      name: 'ACCOUNTANT',
+      description: 'Finance & billing: view customers, reports, financial summaries, invoices & payments',
+      codes: [
+        'dashboard:access', 'customers:read', 'reports:read', 'reports:export',
+        'finance:read', 'invoices:manage',
+      ],
+    },
+    {
+      name: 'VIEWER',
+      description: 'Read-only access: dashboard, Panchangam, view customers & reports',
+      codes: ['dashboard:access', 'customers:read', 'horoscopes:read', 'reports:read'],
     },
   ];
 
@@ -61,43 +126,48 @@ export async function seedDatabase() {
     }
   }
 
-  const defaultPassHash = await bcrypt.hash('Vakya@2026', 10);
+  const existingUsersCount = await prisma.user.count();
+  let owner = await prisma.user.findFirst({ where: { role: { name: 'OWNER' } } });
 
-  const owner = await prisma.user.upsert({
-    where: { email: 'owner@vakyaastro.com' },
-    update: {},
-    create: {
-      email: 'owner@vakyaastro.com',
-      name: 'Sri Sundaramurthy (Owner)',
-      passwordHash: defaultPassHash,
-      roleId: roles['OWNER'],
-      languagePref: 'bilingual',
-    },
-  });
+  if (existingUsersCount === 0) {
+    const defaultPassHash = await bcrypt.hash('Vakya@2026', 10);
 
-  await prisma.user.upsert({
-    where: { email: 'admin@vakyaastro.com' },
-    update: {},
-    create: {
-      email: 'admin@vakyaastro.com',
-      name: 'Meenakshi Sundaram (Admin)',
-      passwordHash: defaultPassHash,
-      roleId: roles['ADMINISTRATOR'],
-      languagePref: 'en',
-    },
-  });
+    owner = await prisma.user.upsert({
+      where: { email: 'owner@vakyaastro.com' },
+      update: {},
+      create: {
+        email: 'owner@vakyaastro.com',
+        name: 'Sri Sundaramurthy (Owner)',
+        passwordHash: defaultPassHash,
+        roleId: roles['OWNER'],
+        languagePref: 'bilingual',
+      },
+    });
 
-  await prisma.user.upsert({
-    where: { email: 'operator@vakyaastro.com' },
-    update: {},
-    create: {
-      email: 'operator@vakyaastro.com',
-      name: 'Karthikeyan (Operator)',
-      passwordHash: defaultPassHash,
-      roleId: roles['OPERATOR'],
-      languagePref: 'ta',
-    },
-  });
+    await prisma.user.upsert({
+      where: { email: 'admin@vakyaastro.com' },
+      update: {},
+      create: {
+        email: 'admin@vakyaastro.com',
+        name: 'Meenakshi Sundaram (Admin)',
+        passwordHash: defaultPassHash,
+        roleId: roles['ADMINISTRATOR'],
+        languagePref: 'en',
+      },
+    });
+
+    await prisma.user.upsert({
+      where: { email: 'operator@vakyaastro.com' },
+      update: {},
+      create: {
+        email: 'operator@vakyaastro.com',
+        name: 'Karthikeyan (Operator)',
+        passwordHash: defaultPassHash,
+        roleId: roles['OPERATOR'],
+        languagePref: 'ta',
+      },
+    });
+  }
 
   // Default Settings
   await prisma.setting.upsert({
@@ -123,7 +193,7 @@ export async function seedDatabase() {
 
   // Seed sample customers & horoscopes if none exist
   const existingCount = await prisma.customer.count();
-  if (existingCount === 0) {
+  if (existingCount === 0 && owner) {
     const samples = [
       {
         fullName: 'Aravindh Subramanian',
