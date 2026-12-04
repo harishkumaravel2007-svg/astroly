@@ -112,31 +112,132 @@ async function callGemini(prompt: string): Promise<{ text: string; model: string
   throw new Error(lastError);
 }
 
-async function callOpenAi(prompt: string): Promise<string> {
+const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
+
+export class OpenAiProviderError extends Error {
+  status: number;
+  errorCode: string;
+  retryable: boolean;
+
+  constructor(message: string, status: number, errorCode: string, retryable: boolean) {
+    super(message);
+    this.name = 'OpenAiProviderError';
+    this.status = status;
+    this.errorCode = errorCode;
+    this.retryable = retryable;
+  }
+}
+
+function classifyOpenAiHttpError(status: number, body: any): OpenAiProviderError {
+  const errType = typeof body?.error?.type === 'string' ? body.error.type : '';
+  const errCode = typeof body?.error?.code === 'string' ? body.error.code : '';
+  const rawMessage = typeof body?.error?.message === 'string' ? body.error.message : '';
+  const normalizedCode = errCode || errType || `http_${status}`;
+
+  if (status === 429) {
+    if (
+      errType === 'insufficient_quota' ||
+      errCode === 'insufficient_quota' ||
+      errCode === 'credit_balance_exhausted' ||
+      /credit|quota/i.test(rawMessage)
+    ) {
+      return new OpenAiProviderError(
+        `OpenAI quota exhausted (${normalizedCode}): Add billing credits or use Gemini.`,
+        status,
+        normalizedCode,
+        false
+      );
+    }
+    if (errCode === 'billing_hard_limit_reached' || errType === 'billing_hard_limit_reached') {
+      return new OpenAiProviderError(
+        `OpenAI billing hard limit reached (${normalizedCode}).`,
+        status,
+        normalizedCode,
+        false
+      );
+    }
+    return new OpenAiProviderError(
+      `OpenAI rate limit exceeded (HTTP 429, ${normalizedCode}). Please retry shortly.`,
+      status,
+      normalizedCode,
+      true
+    );
+  }
+
+  if (status === 401 || errCode === 'invalid_api_key') {
+    return new OpenAiProviderError(
+      `OpenAI authentication failed (HTTP ${status}): Invalid or revoked API key.`,
+      status,
+      errCode || 'invalid_api_key',
+      false
+    );
+  }
+
+  if (status === 404 || errCode === 'model_not_found') {
+    return new OpenAiProviderError(
+      `OpenAI model unavailable (HTTP ${status}, ${normalizedCode}).`,
+      status,
+      normalizedCode,
+      false
+    );
+  }
+
+  const retryable = status === 408 || status >= 500;
+  return new OpenAiProviderError(
+    `OpenAI API error (HTTP ${status}${normalizedCode ? `, ${normalizedCode}` : ''})`,
+    status,
+    normalizedCode,
+    retryable
+  );
+}
+
+async function sleepMs(ms: number) {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function callOpenAi(prompt: string, maxRetries = 2): Promise<{ text: string; model: string }> {
   const key = process.env.OPENAI_API_KEY?.trim();
   if (!key) throw new Error('OPENAI_API_KEY is not configured.');
 
-  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${key}`,
-    },
-    body: JSON.stringify({
-      model: 'gpt-4o-mini',
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.4,
-    }),
-    signal: AbortSignal.timeout(12_000),
-  });
+  const model = process.env.OPENAI_MODEL?.trim() || DEFAULT_OPENAI_MODEL;
 
-  if (!resp.ok) {
-    throw new Error(`OpenAI API error (HTTP ${resp.status})`);
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.4,
+      }),
+      signal: AbortSignal.timeout(12_000),
+    });
+
+    if (resp.ok) {
+      const data = (await resp.json()) as any;
+      const text = data?.choices?.[0]?.message?.content;
+      if (!text) throw new Error(`OpenAI (${model}) returned an empty response.`);
+      return { text: String(text), model };
+    }
+
+    const errBody = await resp.json().catch(() => null);
+    const classified = classifyOpenAiHttpError(resp.status, errBody);
+    if (!classified.retryable || attempt >= maxRetries) {
+      throw classified;
+    }
+
+    const retryAfterSec = Number(resp.headers.get('retry-after'));
+    const backoffMs =
+      Number.isFinite(retryAfterSec) && retryAfterSec > 0
+        ? Math.min(retryAfterSec * 1000, 3000)
+        : 400 * 2 ** attempt;
+    await sleepMs(backoffMs);
   }
-  const data = (await resp.json()) as any;
-  const text = data?.choices?.[0]?.message?.content;
-  if (!text) throw new Error('OpenAI returned an empty response.');
-  return String(text);
+
+  throw new Error('OpenAI request failed after retries.');
 }
 
 export async function testGeminiConnection() {
@@ -158,22 +259,53 @@ export async function testGeminiConnection() {
   }
 }
 
+let inFlightOpenAiTest: Promise<{
+  connected: boolean;
+  status: string;
+  model?: string;
+  latencyMs?: number;
+  testedAt?: string;
+  error?: string;
+  errorCode?: string;
+}> | null = null;
+
 export async function testOpenAiConnection() {
-  const key = process.env.OPENAI_API_KEY?.trim();
-  if (!key) {
-    await updateProviderState('openai', { status: 'NOT_CONFIGURED', lastError: 'OPENAI_API_KEY not set.' });
-    return { connected: false, status: 'NOT_CONFIGURED', error: 'OPENAI_API_KEY is not configured.' };
-  }
-  try {
-    await callOpenAi('Reply with OK.');
-    const testedAt = new Date().toISOString();
-    await updateProviderState('openai', { status: 'CONNECTED', lastSuccessfulTestAt: testedAt, lastError: null });
-    return { connected: true, status: 'CONNECTED', testedAt };
-  } catch (err: any) {
-    const msg = err?.message || 'OpenAI connection failed';
-    await updateProviderState('openai', { status: 'ERROR', lastError: msg });
-    return { connected: false, status: 'ERROR', error: msg };
-  }
+  if (inFlightOpenAiTest) return inFlightOpenAiTest;
+
+  inFlightOpenAiTest = (async () => {
+    try {
+      const key = process.env.OPENAI_API_KEY?.trim();
+      if (!key) {
+        await updateProviderState('openai', { status: 'NOT_CONFIGURED', lastError: 'OPENAI_API_KEY not set.' });
+        return {
+          connected: false,
+          status: 'NOT_CONFIGURED',
+          error: 'OPENAI_API_KEY is not configured.',
+          errorCode: 'not_configured',
+        };
+      }
+      const started = Date.now();
+      const res = await callOpenAi('Reply with OK.');
+      const testedAt = new Date().toISOString();
+      await updateProviderState('openai', { status: 'CONNECTED', lastSuccessfulTestAt: testedAt, lastError: null });
+      return {
+        connected: true,
+        status: 'CONNECTED',
+        model: res.model,
+        latencyMs: Date.now() - started,
+        testedAt,
+      };
+    } catch (err: any) {
+      const msg = err?.message || 'OpenAI connection failed';
+      const errorCode = err instanceof OpenAiProviderError ? err.errorCode : 'openai_error';
+      await updateProviderState('openai', { status: 'ERROR', lastError: msg });
+      return { connected: false, status: 'ERROR', error: msg, errorCode };
+    } finally {
+      inFlightOpenAiTest = null;
+    }
+  })();
+
+  return inFlightOpenAiTest;
 }
 
 export async function generateAstroAiResponse(params: {
@@ -374,14 +506,14 @@ export async function generateAstroAiResponse(params: {
   // 2. Controlled OpenAI fallback ONLY when configured & enabled
   if (state.openai.configured && state.openai.enabled) {
     try {
-      const openaiReply = await callOpenAi(prompt);
+      const openaiRes = await callOpenAi(prompt);
       await updateProviderState('openai', { status: 'CONNECTED', lastSuccessfulTestAt: new Date().toISOString(), lastError: null });
       return {
-        reply: openaiReply,
+        reply: openaiRes.text,
         languageDetected: lang,
         providerUsed: 'OPENAI_FALLBACK',
         isLiveAi: true,
-        modelUsed: 'gpt-4o-mini',
+        modelUsed: openaiRes.model,
         fallbackReason,
         calculatedFacts: cleanFacts,
         traditionalInterpretations: cleanInterp,
