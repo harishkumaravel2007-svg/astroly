@@ -3,6 +3,15 @@ import { Download, Plus, Search, Trash2, Edit2, Database, ShieldCheck } from 'lu
 import { getT } from '../i18n/translations';
 import { apiRequest, openProtectedPdf } from '../services/api';
 import { AppLanguage, UserProfile } from '../types/astro';
+import {
+  AccountSecurityPanel,
+  CustomerOption,
+  EmployeeGovernancePanel,
+  EncryptedBackupPanel,
+  LicenseManagementPanel,
+  PermissionDef,
+  SupabaseStoragePanel,
+} from '../components/SecurityAndStoragePanels';
 
 export const CustomersPage: React.FC<{ initialSearch?: string; language?: AppLanguage }> = ({ initialSearch = '', language = 'en' }) => {
   const t = getT(language);
@@ -187,6 +196,9 @@ export const ReportsPage: React.FC<{ language?: AppLanguage }> = ({ language = '
 export const SettingsPage: React.FC<{ user: UserProfile; language?: AppLanguage }> = ({ user, language = 'en' }) => {
   const t = getT(language);
   const [users, setUsers] = useState<any[]>([]);
+  const [roles, setRoles] = useState<string[]>([]);
+  const [permissionsList, setPermissionsList] = useState<PermissionDef[]>([]);
+  const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
   const [integrations, setIntegrations] = useState<Record<string, any> | null>(null);
   const [testingProvider, setTestingProvider] = useState<string | null>(null);
@@ -195,12 +207,27 @@ export const SettingsPage: React.FC<{ user: UserProfile; language?: AppLanguage 
 
   const isOwner = user.role === 'OWNER';
   const canManageEmployees = isOwner || user.permissions?.includes('employees:manage');
+  const canManageBackup = isOwner || user.permissions?.includes('backup:manage');
+  const canAccessStorage =
+    isOwner ||
+    user.permissions?.includes('settings:manage') ||
+    user.permissions?.includes('customers:read') ||
+    user.permissions?.includes('reports:read');
   const isAdmin = isOwner || user.permissions?.includes('audit:read') || canManageEmployees;
 
+  const refreshUsers = () => {
+    if (!canManageEmployees) return;
+    apiRequest<{ users: any[]; roles?: string[]; permissions?: PermissionDef[] }>('/admin/users')
+      .then((r) => {
+        setUsers(r.users || []);
+        if (r.roles) setRoles(r.roles);
+        if (r.permissions) setPermissionsList(r.permissions);
+      })
+      .catch(() => {});
+  };
+
   useEffect(() => {
-    if (canManageEmployees) {
-      apiRequest<{ users: any[] }>('/admin/users').then((r) => setUsers(r.users)).catch(() => {});
-    }
+    refreshUsers();
     if (isAdmin) {
       apiRequest<{ logs: any[] }>('/admin/audit-logs').then((r) => setLogs(r.logs)).catch(() => {});
     }
@@ -209,7 +236,20 @@ export const SettingsPage: React.FC<{ user: UserProfile; language?: AppLanguage 
         .then((r) => setIntegrations(r.integrations))
         .catch(() => {});
     }
-  }, [isAdmin, isOwner, canManageEmployees]);
+    if (canAccessStorage) {
+      apiRequest<{ customers: any[] }>('/customers?q=')
+        .then((r) =>
+          setCustomers(
+            (r.customers || []).map((c: any) => ({
+              id: c.id,
+              name: c.fullName || c.name || 'Customer',
+              phone: c.phone,
+            })),
+          ),
+        )
+        .catch(() => {});
+    }
+  }, [isAdmin, isOwner, canManageEmployees, canAccessStorage]);
 
   const handleToggleSuspend = async (targetId: string, nextActive: boolean) => {
     try {
@@ -398,6 +438,41 @@ export const SettingsPage: React.FC<{ user: UserProfile; language?: AppLanguage 
           </div>
         </div>
       )}
+
+      <AccountSecurityPanel
+        onLogout={() => {
+          localStorage.removeItem('vakya_token');
+          window.location.reload();
+        }}
+      />
+
+      {canManageEmployees && (
+        <EmployeeGovernancePanel
+          users={users}
+          roles={
+            roles.length > 0
+              ? roles
+              : [
+                  'OWNER',
+                  'ADMIN',
+                  'SENIOR_ASTROLOGER',
+                  'ASTROLOGER',
+                  'OPERATOR',
+                  'SUPPORT',
+                  'AUDIT',
+                  'VIEWER',
+                ]
+          }
+          permissions={permissionsList}
+          onRefresh={refreshUsers}
+        />
+      )}
+
+      {canManageBackup && <EncryptedBackupPanel isOwner={isOwner} />}
+
+      {isOwner && <LicenseManagementPanel />}
+
+      {canAccessStorage && <SupabaseStoragePanel isOwner={isOwner} customers={customers} />}
 
       {isAdmin && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

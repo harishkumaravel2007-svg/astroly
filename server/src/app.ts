@@ -83,6 +83,19 @@ import {
   issueLicense,
   verifyLicenseServerSide,
 } from './services/licenseService.js';
+import {
+  SUPABASE_BUCKETS,
+  SupabaseBucket,
+  SupabaseStorageError,
+  assertCustomerObjectScope,
+  createPrivateSignedUrl,
+  deletePrivateObject,
+  downloadPrivateObject,
+  ensurePrivateBuckets,
+  isSupabaseStorageConfigured,
+  listPrivateObjectsMetadata,
+  uploadPrivateObject,
+} from './services/supabaseStorageService.js';
 
 ensureStorageDirs();
 
@@ -105,15 +118,29 @@ app.use(
   })
 );
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:5173,http://localhost:4000')
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean);
+export function resolveAllowedOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
+  const raw = env.CORS_ORIGIN || env.ALLOWED_ORIGINS || env.FRONTEND_URL || 'http://localhost:5173,http://localhost:4000';
+  const origins: string[] = [];
+  for (const part of raw.split(',')) {
+    const candidate = part.trim();
+    if (!candidate || candidate === '*') continue;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        origins.push(parsed.origin);
+      }
+    } catch {
+      // Ignore malformed origin strings rather than crashing or falling back to wildcard
+    }
+  }
+  return origins;
+}
 
 app.use(
   cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
+      const allowedOrigins = resolveAllowedOrigins(process.env);
       if (allowedOrigins.includes(origin)) return callback(null, true);
       return callback(new Error('Origin not allowed by CORS policy'));
     },
@@ -1717,6 +1744,161 @@ app.post('/api/admin/backups/encrypted/export', apiRateLimiter, requireAuth, req
   decryptAndVerifyBackupFile(rec.storagePath);
   await logAudit(req.user!.id, 'EXPORT_ENCRYPTED_BACKUP', 'BackupRecord', rec.id, `Streamed ${rec.fileName}`, req.ip);
   res.download(rec.storagePath, rec.fileName);
+});
+
+// ==========================================
+// SUPABASE PRIVATE STORAGE CONTROLLER
+// ==========================================
+const supabaseBucketEnum = z.enum(SUPABASE_BUCKETS);
+
+app.get('/api/storage/supabase/status', requireAuth, requirePermission('settings:manage'), (_req, res) => {
+  res.json({
+    ...isSupabaseStorageConfigured(),
+    buckets: SUPABASE_BUCKETS,
+  });
+});
+
+app.post('/api/storage/supabase/buckets/ensure', requireAuth, requireRole('OWNER'), async (req, res) => {
+  try {
+    const results = await ensurePrivateBuckets();
+    await logAudit(req.user!.id, 'SUPABASE_ENSURE_BUCKETS', 'Storage', undefined, 'Verified 4 private buckets', req.ip);
+    res.json({ buckets: results });
+  } catch (err: any) {
+    const status = err instanceof SupabaseStorageError ? err.status : 500;
+    res.status(status).json({ error: err?.message || 'Failed to verify Supabase buckets' });
+  }
+});
+
+app.post('/api/storage/supabase/upload', requireAuth, requirePermission('customers:write'), async (req, res) => {
+  const parsed = z
+    .object({
+      bucket: supabaseBucketEnum,
+      customerId: z.string().optional(),
+      fileName: z.string().min(1),
+      mimeType: z.string().min(3),
+      contentBase64: z.string().min(1),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const { bucket, customerId, fileName, mimeType, contentBase64 } = parsed.data;
+  if (bucket === 'encrypted-backups' && req.user!.role !== 'OWNER') {
+    return res.status(403).json({ error: 'Only OWNER may upload encrypted backups.' });
+  }
+  if (customerId) {
+    const cust = await prisma.customer.findUnique({ where: { id: customerId } });
+    if (!cust) return res.status(404).json({ error: 'Customer not found.' });
+  }
+
+  try {
+    const buffer = Buffer.from(contentBase64, 'base64');
+    const uploaded = await uploadPrivateObject({ bucket, customerId, fileName, mimeType, buffer });
+    await logAudit(req.user!.id, 'SUPABASE_UPLOAD', 'Storage', uploaded.objectPath, `${bucket}: ${uploaded.sizeBytes} bytes`, req.ip);
+    res.status(201).json(uploaded);
+  } catch (err: any) {
+    const status = err instanceof SupabaseStorageError ? err.status : 500;
+    res.status(status).json({ error: err?.message || 'Supabase upload failed' });
+  }
+});
+
+app.post('/api/storage/supabase/signed-url', requireAuth, requirePermission('reports:read'), async (req, res) => {
+  const parsed = z
+    .object({
+      bucket: supabaseBucketEnum,
+      customerId: z.string().optional(),
+      objectPath: z.string().min(3),
+      expiresInSeconds: z.number().int().min(15).max(300).default(60),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const { bucket, customerId, objectPath, expiresInSeconds } = parsed.data;
+  if (bucket === 'encrypted-backups' && req.user!.role !== 'OWNER') {
+    return res.status(403).json({ error: 'Only OWNER may access encrypted backups.' });
+  }
+
+  try {
+    assertCustomerObjectScope(bucket, objectPath, customerId);
+    const signed = await createPrivateSignedUrl(bucket, objectPath, expiresInSeconds);
+    await logAudit(req.user!.id, 'SUPABASE_SIGNED_URL', 'Storage', objectPath, `ttl=${signed.expiresInSeconds}s`, req.ip);
+    res.json(signed);
+  } catch (err: any) {
+    const status = err instanceof SupabaseStorageError ? err.status : 500;
+    res.status(status).json({ error: err?.message || 'Signed URL generation failed' });
+  }
+});
+
+app.get('/api/storage/supabase/download', requireAuth, requirePermission('reports:read'), async (req, res) => {
+  const bucket = String(req.query.bucket || '') as SupabaseBucket;
+  const objectPath = String(req.query.objectPath || '');
+  const customerId = req.query.customerId ? String(req.query.customerId) : undefined;
+  if (!SUPABASE_BUCKETS.includes(bucket) || !objectPath) {
+    return res.status(400).json({ error: 'Valid bucket and objectPath are required.' });
+  }
+  if (bucket === 'encrypted-backups' && req.user!.role !== 'OWNER') {
+    return res.status(403).json({ error: 'Only OWNER may download encrypted backups.' });
+  }
+
+  try {
+    assertCustomerObjectScope(bucket, objectPath, customerId);
+    const buf = await downloadPrivateObject(bucket, objectPath);
+    await logAudit(req.user!.id, 'SUPABASE_DOWNLOAD', 'Storage', objectPath, `${bucket}`, req.ip);
+    res.setHeader('Content-Disposition', `attachment; filename="${path.basename(objectPath)}"`);
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.send(buf);
+  } catch (err: any) {
+    const status = err instanceof SupabaseStorageError ? err.status : 500;
+    res.status(status).json({ error: err?.message || 'Supabase download failed' });
+  }
+});
+
+app.delete('/api/storage/supabase/object', requireAuth, requirePermission('customers:delete'), async (req, res) => {
+  const parsed = z
+    .object({
+      bucket: supabaseBucketEnum,
+      customerId: z.string().optional(),
+      objectPath: z.string().min(3),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const { bucket, customerId, objectPath } = parsed.data;
+  if (bucket === 'encrypted-backups' && req.user!.role !== 'OWNER') {
+    return res.status(403).json({ error: 'Only OWNER may delete encrypted backups.' });
+  }
+
+  try {
+    assertCustomerObjectScope(bucket, objectPath, customerId);
+    const result = await deletePrivateObject(bucket, objectPath);
+    await logAudit(req.user!.id, 'SUPABASE_DELETE', 'Storage', objectPath, `${bucket}`, req.ip);
+    res.json(result);
+  } catch (err: any) {
+    const status = err instanceof SupabaseStorageError ? err.status : 500;
+    res.status(status).json({ error: err?.message || 'Supabase delete failed' });
+  }
+});
+
+app.get('/api/storage/supabase/metadata', requireAuth, requirePermission('reports:read'), async (req, res) => {
+  const bucket = String(req.query.bucket || '') as SupabaseBucket;
+  const customerId = req.query.customerId ? String(req.query.customerId) : undefined;
+  if (!SUPABASE_BUCKETS.includes(bucket)) {
+    return res.status(400).json({ error: 'Valid bucket is required.' });
+  }
+  if (bucket === 'encrypted-backups' && req.user!.role !== 'OWNER') {
+    return res.status(403).json({ error: 'Only OWNER may list encrypted backups.' });
+  }
+  if (bucket !== 'encrypted-backups' && !customerId) {
+    return res.status(400).json({ error: 'customerId is required for customer-scoped metadata listing.' });
+  }
+
+  try {
+    const prefix = bucket === 'encrypted-backups' ? 'backups' : `customers/${customerId}`;
+    const items = await listPrivateObjectsMetadata(bucket, prefix);
+    res.json({ bucket, prefix, items });
+  } catch (err: any) {
+    const status = err instanceof SupabaseStorageError ? err.status : 500;
+    res.status(status).json({ error: err?.message || 'Supabase metadata listing failed' });
+  }
 });
 
 // ==========================================

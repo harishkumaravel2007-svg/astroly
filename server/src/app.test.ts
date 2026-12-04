@@ -86,7 +86,7 @@ describe('VAKYA ASTRO API Integration Tests', () => {
     expect(ai.status).toBe(200);
     expect(ai.body.languageDetected).toBe('tanglish');
     expect(ai.body.calculatedFacts.length).toBeGreaterThan(0);
-  }, 30000);
+  }, 180000);
 
   it('supports Customer CRUD, duplicate prevention, and complete Customer -> Jathagam -> Predictions -> PDF workflow', async () => {
     const uniquePhone = `+91 98${Date.now().toString().slice(-8)}`;
@@ -172,7 +172,7 @@ describe('VAKYA ASTRO API Integration Tests', () => {
       .set('Authorization', `Bearer ${ownerToken}`);
     expect(del.status).toBe(200);
     expect(del.body.deleted).toBe(true);
-  }, 20000);
+  }, 180000);
 
   it('persists language preference across ta, en, tanglish and rejects invalid JWTs', async () => {
     const badJwt = await request(app)

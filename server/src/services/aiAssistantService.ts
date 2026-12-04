@@ -9,6 +9,8 @@ export interface AiChatResponse {
   reply: string;
   languageDetected: AiLanguageMode;
   providerUsed: AiProviderUsed;
+  isLiveAi: boolean;
+  modelUsed?: string;
   fallbackReason?: string | null;
   calculatedFacts: string[];
   traditionalInterpretations: string[];
@@ -30,7 +32,14 @@ function stripTamilParen(s: string) {
   return s.replace(/\s*\([\u0B80-\u0BFF][^)]*\)/g, '').trim();
 }
 
-function buildSystemPrompt(lang: AiLanguageMode, facts: string[], interps: string[], userMsg: string): string {
+function buildSystemPrompt(
+  lang: AiLanguageMode,
+  facts: string[],
+  interps: string[],
+  userMsg: string,
+  hasChart: boolean,
+  traditionLabel: string
+): string {
   const langRule =
     lang === 'ta'
       ? 'Respond ONLY in pure Tamil script (தமிழ்). Do NOT mix English words.'
@@ -38,43 +47,69 @@ function buildSystemPrompt(lang: AiLanguageMode, facts: string[], interps: strin
       ? 'Respond ONLY in Tanglish (Tamil words written strictly in Roman/English letters, e.g., "Ungal Jathaga Vivaram"). Do NOT use Tamil script and do NOT write formal English sentences.'
       : 'Respond ONLY in pure English. Do NOT mix Tamil script or Tamil words.';
 
+  const missingDataRule = hasChart
+    ? 'All planetary positions, houses, and Dasha/Bhukti values MUST come strictly from the CALCULATED FACTS below.'
+    : 'WARNING: No customer Jathagam chart was supplied. State clearly that chart-specific planetary positions and Dasha/Bhukti data are missing, and answer only using today Panchangam facts below.';
+
   return `You are VAKYA ASTRO AI Assistant.
 LANGUAGE RULE: ${langRule}
-STRICT ACCURACY RULES:
-1. Clearly separate CALCULATED FACTS from TRADITIONAL INTERPRETATIONS.
-2. Never invent planetary positions, Dasha dates, or chart values.
-3. Never claim 100% prediction accuracy.
-4. Base your answer strictly on these backend-calculated facts:
+CALCULATION TRADITION: ${traditionLabel} (never silently substitute Drik or Prokerala values).
+STRICT ACCURACY & GROUNDING RULES:
+1. Clearly separate CALCULATED FACTS from TRADITIONAL INTERPRETATIONS in your answer.
+2. Never invent planetary positions, signs, houses, degrees, or Dasha/Bhukti dates.
+3. ${missingDataRule}
+4. Never claim 100% prediction accuracy; frame predictions as traditional Jyotisha guidance.
+
+CALCULATED FACTS:
 ${facts.map((f) => `- ${f}`).join('\n')}
-Traditional astrological context:
+
+TRADITIONAL INTERPRETATIONS:
 ${interps.map((i) => `- ${i}`).join('\n')}
 
 User question: ${userMsg}`;
 }
 
-async function callGemini(prompt: string): Promise<string> {
+const DEFAULT_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-latest'];
+
+async function callGemini(prompt: string): Promise<{ text: string; model: string }> {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) throw new Error('GEMINI_API_KEY is not configured.');
 
-  const resp = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-      signal: AbortSignal.timeout(12_000),
-    }
-  );
+  const preferred = process.env.GEMINI_MODEL?.trim();
+  const candidates = preferred
+    ? [preferred, ...DEFAULT_GEMINI_MODELS.filter((m) => m !== preferred)]
+    : DEFAULT_GEMINI_MODELS;
 
-  if (!resp.ok) {
+  let lastError = 'Gemini API error';
+  for (const model of candidates) {
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        signal: AbortSignal.timeout(12_000),
+      }
+    );
+
+    if (resp.ok) {
+      const data = (await resp.json()) as any;
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error(`Gemini (${model}) returned an empty response.`);
+      return { text: String(text), model };
+    }
+
     const errText = await resp.text().catch(() => '');
-    const safeMsg = `Gemini API error (HTTP ${resp.status})${errText.includes('API_KEY_INVALID') ? ': Invalid API key' : ''}`;
-    throw new Error(safeMsg);
+    if (errText.includes('API_KEY_INVALID')) {
+      throw new Error(`Gemini API error (HTTP ${resp.status}): Invalid API key`);
+    }
+    lastError = `Gemini API error (${model}, HTTP ${resp.status})`;
+    // Only try next candidate on 404 (deprecated/unavailable model) or 503 (temporary spike)
+    if (resp.status !== 404 && resp.status !== 503) {
+      throw new Error(lastError);
+    }
   }
-  const data = (await resp.json()) as any;
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini returned an empty response.');
-  return String(text);
+  throw new Error(lastError);
 }
 
 async function callOpenAi(prompt: string): Promise<string> {
@@ -111,10 +146,11 @@ export async function testGeminiConnection() {
     return { connected: false, status: 'NOT_CONFIGURED', error: 'GEMINI_API_KEY is not configured.' };
   }
   try {
-    await callGemini('Reply with OK.');
+    const started = Date.now();
+    const res = await callGemini('Reply with OK.');
     const testedAt = new Date().toISOString();
     await updateProviderState('gemini', { status: 'CONNECTED', lastSuccessfulTestAt: testedAt, lastError: null });
-    return { connected: true, status: 'CONNECTED', testedAt };
+    return { connected: true, status: 'CONNECTED', model: res.model, latencyMs: Date.now() - started, testedAt };
   } catch (err: any) {
     const msg = err?.message || 'Gemini connection failed';
     await updateProviderState('gemini', { status: 'ERROR', lastError: msg });
@@ -289,6 +325,17 @@ export async function generateAstroAiResponse(params: {
 
   const cleanFacts = calculatedFacts.map((f) => (lang === 'ta' ? f : stripTamilParen(f)));
   const cleanInterp = traditionalInterpretations.map((t) => (lang === 'ta' ? t : stripTamilParen(t)));
+  const traditionLabel =
+    (chart?.calculationMethod ?? todayPanchangam.calculationMethod) === 'VAKYA'
+      ? 'Native Vakya Panchangam'
+      : 'Drik Ganita';
+
+  if (chart && Array.isArray(chart.planets) && chart.planets.length > 0) {
+    const planetSummary = chart.planets
+      .map((p) => `${p.planet}: ${p.signName} H${p.houseNumber} (${p.dignity}${p.isRetrograde ? ', R' : ''})`)
+      .join(' | ');
+    cleanFacts.push(`Grahas: ${planetSummary}`);
+  }
 
   const caveat =
     lang === 'ta'
@@ -298,18 +345,20 @@ export async function generateAstroAiResponse(params: {
       : 'Note: Traditional Jyotisha guidance only — not a guaranteed 100% prediction.';
 
   const state = await getIntegrationsState();
-  const prompt = buildSystemPrompt(lang, cleanFacts, cleanInterp, message);
+  const prompt = buildSystemPrompt(lang, cleanFacts, cleanInterp, message, Boolean(chart), traditionLabel);
   let fallbackReason: string | null = null;
 
   // 1. Try Gemini first if configured & enabled
   if (state.gemini.configured && state.gemini.enabled) {
     try {
-      const geminiReply = await callGemini(prompt);
+      const geminiRes = await callGemini(prompt);
       await updateProviderState('gemini', { status: 'CONNECTED', lastSuccessfulTestAt: new Date().toISOString(), lastError: null });
       return {
-        reply: geminiReply,
+        reply: geminiRes.text,
         languageDetected: lang,
         providerUsed: 'GEMINI',
+        isLiveAi: true,
+        modelUsed: geminiRes.model,
         calculatedFacts: cleanFacts,
         traditionalInterpretations: cleanInterp,
         caveat,
@@ -331,6 +380,8 @@ export async function generateAstroAiResponse(params: {
         reply: openaiReply,
         languageDetected: lang,
         providerUsed: 'OPENAI_FALLBACK',
+        isLiveAi: true,
+        modelUsed: 'gpt-4o-mini',
         fallbackReason,
         calculatedFacts: cleanFacts,
         traditionalInterpretations: cleanInterp,
@@ -369,6 +420,7 @@ export async function generateAstroAiResponse(params: {
     reply,
     languageDetected: lang,
     providerUsed: 'LOCAL_DETERMINISTIC',
+    isLiveAi: false,
     fallbackReason,
     calculatedFacts: cleanFacts,
     traditionalInterpretations: cleanInterp,

@@ -28,3 +28,4 @@ server/storage_staging/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+.neon

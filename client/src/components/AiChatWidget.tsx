@@ -8,6 +8,8 @@ interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   providerUsed?: string;
+  isLiveAi?: boolean;
+  modelUsed?: string;
   fallbackReason?: string | null;
   facts?: string[];
   interpretations?: string[];
@@ -63,6 +65,8 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
       const res = await apiRequest<{
         reply: string;
         providerUsed?: string;
+        isLiveAi?: boolean;
+        modelUsed?: string;
         fallbackReason?: string | null;
         calculatedFacts: string[];
         traditionalInterpretations: string[];
@@ -82,6 +86,8 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
           role: 'assistant',
           text: res.reply,
           providerUsed: res.providerUsed,
+          isLiveAi: res.isLiveAi,
+          modelUsed: res.modelUsed,
           fallbackReason: res.fallbackReason,
           facts: res.calculatedFacts,
           interpretations: res.traditionalInterpretations,
@@ -105,9 +111,20 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
 
   const startVoiceInput = () => {
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec) return;
+    if (!SpeechRec) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          text: 'Browser SpeechRecognition is not supported in this browser. Please type your question.',
+          providerUsed: 'LOCAL_DETERMINISTIC',
+          isLiveAi: false,
+        },
+      ]);
+      return;
+    }
     const rec = new SpeechRec();
-    rec.lang = 'en-IN';
+    rec.lang = language === 'ta' ? 'ta-IN' : 'en-IN';
     rec.onresult = (e: any) => {
       const t = e.results[0][0].transcript;
       setInput(t);
@@ -165,9 +182,10 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
                   <Volume2 className="h-3 w-3" /> {t.ai.listen}
                 </button>
                 {m.providerUsed && (
-                  <span className="text-[10px] text-[#C9C0AE]/70">
-                    Provider: {m.providerUsed}
-                    {m.fallbackReason ? ` (${m.fallbackReason})` : ''}
+                  <span className="text-[10px] text-[#C9C0AE]/80">
+                    {m.isLiveAi ? 'Live AI' : 'Fallback'}: {m.providerUsed}
+                    {m.modelUsed ? ` (${m.modelUsed})` : ''}
+                    {m.fallbackReason ? ` · ${m.fallbackReason}` : ''}
                   </span>
                 )}
               </div>

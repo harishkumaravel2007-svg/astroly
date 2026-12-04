@@ -4,16 +4,20 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/prisma-generate.mjs",
     "dev": "node --watch --import tsx src/index.ts",
-    "build": "tsc",
+    "build": "node scripts/prisma-generate.mjs && tsc",
+    "build:postgres": "PRISMA_SCHEMA=prisma/postgres/schema.prisma node scripts/prisma-generate.mjs && tsc",
     "start": "node dist/index.js",
-    "test": "vitest run",
+    "test": "vitest run --fileParallelism=false",
+    "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "db:migrate": "prisma db push",
     "db:seed": "tsx src/prisma/seed.ts",
-    "db:generate": "prisma generate"
+    "db:generate": "node scripts/prisma-generate.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.6.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@types/pdfkit": "^0.17.7",
     "astronomy-engine": "^2.1.19",
     "bcryptjs": "^2.4.3",

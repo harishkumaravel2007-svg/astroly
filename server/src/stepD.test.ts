@@ -121,7 +121,7 @@ describe('Phase 4 Step D – Security Hardening, Encrypted Backup & Commercial L
     const remaining = await prisma.backupRecord.count({ where: { triggerType: { not: 'PRE_RESTORE' } } });
     expect(remaining).toBeLessThanOrEqual(1);
     await setRetentionCount(10);
-  }, 20000);
+  }, 180000);
 
   it('manages Trial/Monthly/Yearly licenses, device limits, duplicate activation, offline grace, revocation, clock tamper, and rejects fake payment', async () => {
     // Reject fake VERIFIED_GATEWAY without gateway configured

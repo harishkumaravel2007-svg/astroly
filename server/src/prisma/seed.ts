@@ -26,6 +26,16 @@ export async function seedDatabase() {
     { code: 'backup:manage', description: 'Run database backup and restore' },
   ];
 
+  // Fast-path: avoid ~130 redundant remote upserts when RBAC roles, permissions & baseline users already exist
+  const [existingRoles, existingPerms, existingUsers] = await Promise.all([
+    prisma.role.count(),
+    prisma.permission.count(),
+    prisma.user.count(),
+  ]);
+  if (existingRoles >= 9 && existingPerms >= permissionDefs.length && existingUsers >= 3) {
+    return;
+  }
+
   const perms: Record<string, string> = {};
   for (const p of permissionDefs) {
     const rec = await prisma.permission.upsert({
