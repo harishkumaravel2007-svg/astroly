@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, HeartHandshake, Printer } from 'lucide-react';
 import { getT } from '../i18n/translations';
+import { toTamilLocation, toTamilNakshatra } from '../i18n/tamilLabels';
 import { apiRequest, openProtectedPdf } from '../services/api';
 import { AppLanguage, CalculationMethod, LocationPreset } from '../types/astro';
 
@@ -12,7 +13,7 @@ interface Props {
 export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
   const t = getT(language);
   const [bride, setBride] = useState({
-    name: 'Divya Bharathi',
+    name: 'திவ்யா பாரதி',
     birthDate: '1997-05-12',
     birthTime: '09:15:00',
     birthPlace: 'Madurai, India',
@@ -21,7 +22,7 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
     timezone: 'Asia/Kolkata',
   });
   const [groom, setGroom] = useState({
-    name: 'Karthik Sundar',
+    name: 'கார்த்திக் சுந்தர்',
     birthDate: '1995-08-18',
     birthTime: '06:45:00',
     birthPlace: 'Chennai, India',
@@ -152,7 +153,7 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
               className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#0B1222] px-3 py-1.5 text-xs text-[#FBF8F1]"
             >
               {locations.map((l) => (
-                <option key={l.name} value={l.name}>{l.name}</option>
+                <option key={l.name} value={l.name}>{toTamilLocation(l.name)}</option>
               ))}
             </select>
           </div>
@@ -190,7 +191,7 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
               className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#0B1222] px-3 py-1.5 text-xs text-[#FBF8F1]"
             >
               {locations.map((l) => (
-                <option key={l.name} value={l.name}>{l.name}</option>
+                <option key={l.name} value={l.name}>{toTamilLocation(l.name)}</option>
               ))}
             </select>
           </div>
@@ -217,8 +218,8 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
                 </div>
               </div>
               <div className="text-xs text-[#EAE2D0]">
-                <div>மணமகள்: {result.brideChart.panchangamAtBirth.nakshatra} • {result.brideChart.moonSign.tamilName}</div>
-                <div>மணமகன்: {result.groomChart.panchangamAtBirth.nakshatra} • {result.groomChart.moonSign.tamilName}</div>
+                <div>மணமகள்: {toTamilNakshatra(result.brideChart.panchangamAtBirth.nakshatra)} • {result.brideChart.moonSign.tamilName}</div>
+                <div>மணமகன்: {toTamilNakshatra(result.groomChart.panchangamAtBirth.nakshatra)} • {result.groomChart.moonSign.tamilName}</div>
               </div>
             </div>
             <p className="mt-2 text-xs text-[#EAE2D0]">{result.summaryNarrative}</p>

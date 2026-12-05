@@ -3,7 +3,7 @@ import {
   Sun, Sunset, Moon, MapPin, Calendar, Clock, AlertTriangle, Sparkles, Users, FileText, HeartHandshake, Compass, CalendarCheck
 } from 'lucide-react';
 import { getT } from '../i18n/translations';
-import { toTamilPlanet } from '../i18n/tamilLabels';
+import { extractTamilTerm, toTamilLocation, toTamilNakshatra, toTamilPaksham, toTamilPlanet } from '../i18n/tamilLabels';
 import { apiRequest } from '../services/api';
 import { AppLanguage, JathagamData, ModuleKey, PanchangamData } from '../types/astro';
 
@@ -42,11 +42,11 @@ export const DashboardPage: React.FC<Props> = ({
   }
 
   const cards12 = [
-    { label: t.dashboard.cards[0], value: panchangam.tithi.name, sub: `${panchangam.tithi.percentElapsed}%` },
+    { label: t.dashboard.cards[0], value: extractTamilTerm(panchangam.tithi.name), sub: `${panchangam.tithi.percentElapsed}%` },
     { label: t.dashboard.cards[1], value: panchangam.varam.ta, sub: toTamilPlanet(panchangam.varam.lord) },
     { label: t.dashboard.cards[2], value: panchangam.nakshatram.tamilName, sub: `பாதம் ${panchangam.nakshatram.pada} • ${panchangam.nakshatram.percentElapsed}%` },
-    { label: t.dashboard.cards[3], value: panchangam.yogam.name, sub: 'நித்திய யோகம்' },
-    { label: t.dashboard.cards[4], value: panchangam.karanam.name, sub: 'கரணம்' },
+    { label: t.dashboard.cards[3], value: extractTamilTerm(panchangam.yogam.name), sub: 'நித்திய யோகம்' },
+    { label: t.dashboard.cards[4], value: extractTamilTerm(panchangam.karanam.name), sub: 'கரணம்' },
     { label: t.dashboard.cards[5], value: panchangam.chandrashtamam.tamilName, sub: panchangam.chandrashtamam.tamilName },
     { label: t.dashboard.cards[6], value: panchangam.rahuKalam, sub: 'இராகு', tone: 'warn' },
     { label: t.dashboard.cards[7], value: panchangam.yamagandam, sub: 'எமகண்டம்', tone: 'warn' },
@@ -87,7 +87,7 @@ export const DashboardPage: React.FC<Props> = ({
                 <span className="text-[#D4AF37]">•</span>
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5 text-[#D4AF37]" />
-                  {panchangam.locationName}
+                  {toTamilLocation(panchangam.locationName)}
                 </span>
               </div>
             </div>
@@ -124,7 +124,7 @@ export const DashboardPage: React.FC<Props> = ({
           </div>
           <div>
             <span className="text-[#C9C0AE]">{t.dashboard.paksham}:</span>{' '}
-            <strong className="text-[#FBF8F1]">{panchangam.paksham}</strong>
+            <strong className="text-[#FBF8F1]">{toTamilPaksham(panchangam.paksham)}</strong>
           </div>
           <div>
             <span className="text-[#C9C0AE]">{t.dashboard.moonSign}:</span>{' '}
@@ -260,7 +260,7 @@ export const DashboardPage: React.FC<Props> = ({
                     <td className="py-2 font-semibold text-[#FBF8F1]">{toTamilPlanet(pl.planet)}</td>
                     <td className="py-2 text-[#EAE2D0]">{pl.signTamil}</td>
                     <td className="py-2 font-mono text-[#D4AF37]">{pl.degreeFormatted}</td>
-                    <td className="py-2 text-[#EAE2D0]">{pl.nakshatra} (பாதம் {pl.pada})</td>
+                    <td className="py-2 text-[#EAE2D0]">{toTamilNakshatra(pl.nakshatra)} (பாதம் {pl.pada})</td>
                     <td className="py-2">
                       {pl.isRetrograde ? (
                         <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">வக்ரம்</span>
@@ -281,7 +281,7 @@ export const DashboardPage: React.FC<Props> = ({
               <Sparkles className="h-4 w-4" /> {t.dashboard.summaryTitle}
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[#EAE2D0]">
-              {panchangam.tamilYear.ta} {panchangam.tamilMonth.ta} {panchangam.tamilDay} • {panchangam.paksham}. சந்திரன்{' '}
+              {panchangam.tamilYear.ta} {panchangam.tamilMonth.ta} {panchangam.tamilDay} • {toTamilPaksham(panchangam.paksham)}. சந்திரன்{' '}
               <strong>{panchangam.moonSign.tamilName}</strong> இராசியில் <strong>{panchangam.nakshatram.tamilName}</strong> நட்சத்திரத்தில் சஞ்சரிக்கிறார்.
             </p>
             {panchangam.observances.length > 0 ? (
@@ -367,7 +367,7 @@ export const DashboardPage: React.FC<Props> = ({
               >
                 <div>
                   <div className="font-semibold text-[#FBF8F1]">{ch.customerName}</div>
-                  <div className="text-[11px] text-[#C9C0AE]">{ch.nakshatra}</div>
+                  <div className="text-[11px] text-[#C9C0AE]">{toTamilNakshatra(ch.nakshatra)}</div>
                 </div>
                 <span className="rounded bg-[#D4AF37]/15 px-2 py-0.5 text-[10px] font-semibold text-[#D4AF37]">
                   {ch.calculationMethod === 'VAKYA' ? 'வாக்கியம்' : 'திருக்கணிதம்'}

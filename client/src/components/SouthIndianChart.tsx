@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { JathagamData } from '../types/astro';
-import { toTamilDignity, toTamilPlanet } from '../i18n/tamilLabels';
+import { toTamilDignity, toTamilNakshatra, toTamilPlanet } from '../i18n/tamilLabels';
 import { X } from 'lucide-react';
 
 const RASI_NAMES = [
@@ -145,7 +145,7 @@ export const SouthIndianChart: React.FC<Props> = ({ title, subtitle, entries, la
           {selectedPlanetInfo ? (
             <div className="space-y-1 text-[#EAE2D0]">
               <p>
-                பாகை: {selectedPlanetInfo.degreeFormatted} • நட்சத்திரம்: {selectedPlanetInfo.nakshatra} (பாதம்{' '}
+                பாகை: {selectedPlanetInfo.degreeFormatted} • நட்சத்திரம்: {toTamilNakshatra(selectedPlanetInfo.nakshatra)} (பாதம்{' '}
                 {selectedPlanetInfo.pada})
               </p>
               <p>

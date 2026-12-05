@@ -125,6 +125,40 @@ function finalizeWithPageNumbers(doc: PDFKit.PDFDocument, hasTamilFont: boolean)
   });
 }
 
+const TAMIL_NAKSHATRAS_PDF: Record<string, string> = {
+  Ashwini: 'அஸ்வினி',
+  Bharani: 'பரணி',
+  Krittika: 'கார்த்திகை',
+  Rohini: 'ரோகிணி',
+  Mrigashira: 'மிருகசீரிஷம்',
+  Ardra: 'திருவாதிரை',
+  Punarvasu: 'புனர்பூசம்',
+  Pushya: 'பூசம்',
+  Ashlesha: 'ஆயில்யம்',
+  Magha: 'மகம்',
+  'Purva Phalguni': 'பூரம்',
+  'Uttara Phalguni': 'உத்திரம்',
+  Hasta: 'ஹஸ்தம்',
+  Chitra: 'சித்திரை',
+  Swati: 'சுவாதி',
+  Vishakha: 'விசாகம்',
+  Anuradha: 'அனுஷம்',
+  Jyeshtha: 'கேட்டை',
+  Mula: 'மூலம்',
+  'Purva Ashadha': 'பூராடம்',
+  'Uttara Ashadha': 'உத்திராடம்',
+  Shravana: 'திருவோணம்',
+  Dhanishta: 'அவிட்டம்',
+  Shatabhisha: 'சதயம்',
+  'Purva Bhadrapada': 'பூரட்டாதி',
+  'Uttara Bhadrapada': 'உத்திரட்டாதி',
+  Revati: 'ரேவதி',
+};
+
+function toTamilNakPdf(name: string): string {
+  return TAMIL_NAKSHATRAS_PDF[name.trim()] || name;
+}
+
 const TAMIL_PLANETS_PDF: Record<string, string> = {
   Sun: 'சூரியன்',
   Moon: 'சந்திரன்',
@@ -165,7 +199,7 @@ export async function generateJathagamPdfKit(chart: JathagamResult, language: Pd
   if (isTa) {
     writeLine(doc, `பெயர்: ${chart.input.name} | தேதி: ${chart.input.birthDate} | நேரம்: ${chart.input.birthTime}`, hasTamilFont);
     writeLine(doc, `இடம்: ${chart.input.birthPlace} | கணித முறை: ${chart.calculationMethod === 'VAKYA' ? 'வாக்கியம்' : 'திருக்கணிதம்'}`, hasTamilFont);
-    writeLine(doc, `இலக்கினம்: ${chart.lagna.signTamil} (${chart.lagna.degreeInSign.toFixed(2)}°) | இராசி: ${chart.moonSign.tamilName} | நட்சத்திரம்: ${chart.panchangamAtBirth.nakshatra} (பாதம் ${chart.panchangamAtBirth.nakshatraPada})`, hasTamilFont);
+    writeLine(doc, `இலக்கினம்: ${chart.lagna.signTamil} (${chart.lagna.degreeInSign.toFixed(2)}°) | இராசி: ${chart.moonSign.tamilName} | நட்சத்திரம்: ${toTamilNakPdf(chart.panchangamAtBirth.nakshatra)} (பாதம் ${chart.panchangamAtBirth.nakshatraPada})`, hasTamilFont);
     writeLine(doc, `திதி: ${chart.panchangamAtBirth.tithi} | யோகம்: ${chart.panchangamAtBirth.yogam} | கரணம்: ${chart.panchangamAtBirth.karanam}`, hasTamilFont);
   } else {
     writeLine(doc, `Name: ${chart.input.name} | Date: ${chart.input.birthDate} | Time: ${chart.input.birthTime}`, hasTamilFont);
@@ -185,7 +219,7 @@ export async function generateJathagamPdfKit(chart: JathagamResult, language: Pd
   for (const p of chart.planets) {
     if (doc.y > 745) doc.addPage();
     const line = isTa
-      ? `${(TAMIL_PLANETS_PDF[p.planet] || p.planet)} | ${p.signTamil} (${p.degreeFormatted}) | பாவம் ${p.houseNumber} | ${p.nakshatra} (பாதம் ${p.pada}) | ${p.isRetrograde ? 'வக்ரம்' : 'நேர்கதி'}${p.isCombust ? ' அஸ்தங்கம்' : ''} | ${p.shadbalaRupas} ரூ`
+      ? `${(TAMIL_PLANETS_PDF[p.planet] || p.planet)} | ${p.signTamil} (${p.degreeFormatted}) | பாதம் ${p.houseNumber} | ${toTamilNakPdf(p.nakshatra)} (பாதம் ${p.pada}) | ${p.isRetrograde ? 'வக்ரம்' : 'நேர்கதி'}${p.isCombust ? ' அஸ்தங்கம்' : ''} | ${p.shadbalaRupas} ரூ`
       : `${p.planet.padEnd(9)} | ${p.signName} (${p.degreeFormatted}) | House ${p.houseNumber} | ${p.nakshatra} (${p.pada}) | ${p.isRetrograde ? 'R' : 'D'}${p.isCombust ? ' C' : ''} | ${p.shadbalaRupas} Rupas`;
     writeLine(doc, line, hasTamilFont, { size: 8.5 });
   }
@@ -283,7 +317,7 @@ export async function generatePanchangamPdfKit(p: PanchangamResult, language: Pd
     writeLine(
       doc,
       isTa
-        ? `${TAMIL_PLANETS_PDF[pl.planet] || pl.planet} | ${pl.signTamil} | ${pl.degreeFormatted} | ${pl.nakshatra} (பாதம் ${pl.pada})`
+        ? `${TAMIL_PLANETS_PDF[pl.planet] || pl.planet} | ${pl.signTamil} | ${pl.degreeFormatted} | ${toTamilNakPdf(pl.nakshatra)} (பாதம் ${pl.pada})`
         : `${pl.planet.padEnd(9)} | ${pl.signName} (${pl.signTamil}) | ${pl.degreeFormatted} | ${pl.nakshatra} (${pl.pada})`,
       hasTamilFont,
       { size: 8.5 }

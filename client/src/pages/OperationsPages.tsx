@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { toTamilPlanet } from '../i18n/tamilLabels';
+import { toTamilNakshatra, toTamilPlanet, toTamilRasi } from '../i18n/tamilLabels';
 import { apiRequest } from '../services/api';
 import { CalculationMethod, JathagamData, LocationPreset, PanchangamData } from '../types/astro';
 
@@ -36,7 +36,7 @@ export const DashaBhuktiPage: React.FC<{ activeChart: JathagamData | null }> = (
     <div className="space-y-5">
       <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5">
         <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">தசா, புக்தி & அந்தரம் ({activeChart.input.name})</h1>
-        <p className="text-xs text-[#C9C0AE]">120-ஆண்டு விம்சோத்தரி சுழற்சி • ஜென்ம நட்சத்திரம்: {activeChart.panchangamAtBirth.nakshatra}</p>
+        <p className="text-xs text-[#C9C0AE]">120-ஆண்டு விம்சோத்தரி சுழற்சி • ஜென்ம நட்சத்திரம்: {toTamilNakshatra(activeChart.panchangamAtBirth.nakshatra)}</p>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-4">
@@ -227,7 +227,7 @@ export const PrasannamPage: React.FC = () => {
       {res && (
         <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-5 text-xs space-y-2">
           <div className="text-sm font-semibold text-[#D4AF37]">{res.indication}</div>
-          <div>உதய இலக்கினம்: <strong>{res.udayaLagna}</strong> • ஆருட இராசி: <strong>{res.arudhaRasi}</strong> (பாவம் {res.arudhaHouseFromUdaya})</div>
+          <div>உதய இலக்கினம்: <strong>{toTamilRasi(res.udayaLagna)}</strong> • ஆருட இராசி: <strong>{toTamilRasi(res.arudhaRasi)}</strong> (பாவம் {res.arudhaHouseFromUdaya})</div>
           <p className="text-[#EAE2D0]">{res.interpretation}</p>
         </div>
       )}

@@ -19,6 +19,7 @@ import {
 import { LoginPage } from './pages/LoginPage';
 import { PanchangamPage } from './pages/PanchangamPage';
 import { PredictionsPage } from './pages/PredictionsPage';
+import { extractTamilTerm } from './i18n/tamilLabels';
 import { apiRequest, getToken, openProtectedPdf, setToken } from './services/api';
 import {
   AppLanguage,
@@ -159,8 +160,8 @@ export function App() {
 
   const notifications = panchangam
     ? [
-        `இன்று (${panchangam.date}): ${panchangam.tithi.name} • ${panchangam.nakshatram.tamilName}`,
-        `சந்திராஷ்டமம்: ${panchangam.chandrashtamam.rasiName}`,
+        `இன்று (${panchangam.date}): ${extractTamilTerm(panchangam.tithi.name)} • ${panchangam.nakshatram.tamilName}`,
+        `சந்திராஷ்டமம்: ${panchangam.chandrashtamam.tamilName || panchangam.chandrashtamam.rasiName}`,
         `இராகு காலம்: ${panchangam.rahuKalam}`,
       ]
     : [];

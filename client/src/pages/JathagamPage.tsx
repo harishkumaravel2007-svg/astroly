@@ -3,7 +3,7 @@ import { Download, Printer, Sparkles } from 'lucide-react';
 import { AiChatWidget } from '../components/AiChatWidget';
 import { SouthIndianChart } from '../components/SouthIndianChart';
 import { getT } from '../i18n/translations';
-import { toTamilDignity, toTamilPlanet } from '../i18n/tamilLabels';
+import { toTamilDignity, toTamilLocation, toTamilMonth, toTamilNakshatra, toTamilPlanet } from '../i18n/tamilLabels';
 import { apiRequest, openProtectedPdf } from '../services/api';
 import { AppLanguage, AyanamsaType, CalculationMethod, JathagamData, LocationPreset } from '../types/astro';
 
@@ -23,7 +23,7 @@ export const JathagamPage: React.FC<Props> = ({
   onChartGenerated,
 }) => {
   const t = getT(language);
-  const [name, setName] = useState(activeChart?.input.name || 'Aravindh Subramanian');
+  const [name, setName] = useState(activeChart?.input.name || 'அரவிந்த் சுப்பிரமணியன்');
   const [gender, setGender] = useState(activeChart?.input.gender || 'Male');
   const [birthDate, setBirthDate] = useState(activeChart?.input.birthDate || '1994-06-15');
   const [birthTime, setBirthTime] = useState(activeChart?.input.birthTime || '06:30:00');
@@ -185,7 +185,7 @@ export const JathagamPage: React.FC<Props> = ({
             >
               {locations.map((l) => (
                 <option key={l.name} value={l.name}>
-                  {l.name}
+                  {toTamilLocation(l.name)}
                 </option>
               ))}
             </select>
@@ -256,8 +256,8 @@ export const JathagamPage: React.FC<Props> = ({
             <div><span className="text-[#C9C0AE]">பெயர்:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.input.name}</div></div>
             <div><span className="text-[#C9C0AE]">இலக்கினம்:</span><div className="font-semibold text-[#D4AF37]">{activeChart.lagna.signTamil}</div></div>
             <div><span className="text-[#C9C0AE]">இராசி:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.moonSign.tamilName}</div></div>
-            <div><span className="text-[#C9C0AE]">நட்சத்திரம்:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.panchangamAtBirth.nakshatra} (பாதம் {activeChart.panchangamAtBirth.nakshatraPada})</div></div>
-            <div><span className="text-[#C9C0AE]">தமிழ் தேதி:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.panchangamAtBirth.tamilMonth} {activeChart.panchangamAtBirth.tamilDay}</div></div>
+            <div><span className="text-[#C9C0AE]">நட்சத்திரம்:</span><div className="font-semibold text-[#FBF8F1]">{toTamilNakshatra(activeChart.panchangamAtBirth.nakshatra)} (பாதம் {activeChart.panchangamAtBirth.nakshatraPada})</div></div>
+            <div><span className="text-[#C9C0AE]">தமிழ் தேதி:</span><div className="font-semibold text-[#FBF8F1]">{toTamilMonth(activeChart.panchangamAtBirth.tamilMonth)} {activeChart.panchangamAtBirth.tamilDay}</div></div>
             <div><span className="text-[#C9C0AE]">கணித முறை:</span><div className="font-semibold text-[#D4AF37]">{activeChart.calculationMethod === 'VAKYA' ? 'வாக்கியம்' : 'திருக்கணிதம்'} ({activeChart.ayanamsaDeg}°)</div></div>
           </div>
 
@@ -311,7 +311,7 @@ export const JathagamPage: React.FC<Props> = ({
                     <th className="py-2">கோள்</th>
                     <th className="py-2">இராசி</th>
                     <th className="py-2">பாகை</th>
-                    <th className="py-2">பாவம்</th>
+                    <th className="py-2">பாதம்</th>
                     <th className="py-2">நட்சத்திரம் (பாதம்)</th>
                     <th className="py-2">நிலை</th>
                     <th className="py-2">கதி</th>
@@ -324,8 +324,8 @@ export const JathagamPage: React.FC<Props> = ({
                       <td className="py-2 font-semibold text-[#FBF8F1]">{toTamilPlanet(p.planet)}</td>
                       <td className="py-2">{p.signTamil}</td>
                       <td className="py-2 font-mono text-[#D4AF37]">{p.degreeFormatted}</td>
-                      <td className="py-2">பாவம் {p.houseNumber}</td>
-                      <td className="py-2">{p.nakshatra} ({p.pada})</td>
+                      <td className="py-2">பாதம் {p.houseNumber}</td>
+                      <td className="py-2">{toTamilNakshatra(p.nakshatra)} ({p.pada})</td>
                       <td className="py-2">{toTamilDignity(p.dignity)}</td>
                       <td className="py-2">
                         {p.isRetrograde && <span className="mr-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">வக்ரம்</span>}

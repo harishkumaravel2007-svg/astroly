@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Printer, RefreshCw, AlertCircle } from 'lucide-react';
 import { getT } from '../i18n/translations';
+import { extractTamilTerm, toTamilLocation, toTamilPaksham } from '../i18n/tamilLabels';
 import { apiRequest, openProtectedPdf } from '../services/api';
 import { AppLanguage, CalculationMethod, LocationPreset, PanchangamData } from '../types/astro';
 
@@ -143,7 +144,7 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
           >
             {locations.map((l) => (
               <option key={l.name} value={l.name}>
-                {l.name}
+                {toTamilLocation(l.name)}
               </option>
             ))}
           </select>
@@ -218,16 +219,16 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
                 <div>ஆண்டு: <strong>{panchangam.tamilYear.ta}</strong></div>
                 <div>மாதம்: <strong>{panchangam.tamilMonth.ta}</strong></div>
                 <div>தேதி: <strong>{panchangam.tamilDay}</strong></div>
-                <div>பக்ஷம்: <strong>{panchangam.paksham}</strong></div>
+                <div>பக்ஷம்: <strong>{toTamilPaksham(panchangam.paksham)}</strong></div>
               </div>
             </div>
             <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-4 text-xs">
               <div className="font-semibold text-[#D4AF37]">{t.panchangam.panchaAngas}</div>
               <div className="mt-2 space-y-1 text-[#EAE2D0]">
                 <div>வாரம்: <strong>{panchangam.varam.ta}</strong></div>
-                <div>திதி: <strong>{panchangam.tithi.name}</strong></div>
+                <div>திதி: <strong>{extractTamilTerm(panchangam.tithi.name)}</strong></div>
                 <div>நட்சத்திரம்: <strong>{panchangam.nakshatram.tamilName}</strong></div>
-                <div>யோகம்: <strong>{panchangam.yogam.name}</strong> • கரணம்: <strong>{panchangam.karanam.name}</strong></div>
+                <div>யோகம்: <strong>{extractTamilTerm(panchangam.yogam.name)}</strong> • கரணம்: <strong>{extractTamilTerm(panchangam.karanam.name)}</strong></div>
               </div>
             </div>
             <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-4 text-xs">
@@ -323,7 +324,7 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
                       <td className="py-2 font-medium text-[#FBF8F1]">{d.date}</td>
                       <td className="py-2 text-[#D4AF37]">{d.tamilMonth.ta} {d.tamilDay}</td>
                       <td className="py-2">{d.varam.ta}</td>
-                      <td className="py-2">{d.tithi.name}</td>
+                      <td className="py-2">{extractTamilTerm(d.tithi.name)}</td>
                       <td className="py-2">{d.nakshatram.tamilName}</td>
                       <td className="py-2 text-emerald-300">{d.observances.join(', ') || '—'}</td>
                     </tr>
