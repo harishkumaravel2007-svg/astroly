@@ -6,7 +6,7 @@ import {
   Search, Bell, Mic, LogOut, Menu, PlusCircle
 } from 'lucide-react';
 import { getT } from '../i18n/translations';
-import { toTamilRole } from '../i18n/tamilLabels';
+import { toTamilRole, toTamilUserName } from '../i18n/tamilLabels';
 import { AppLanguage, ModuleKey, UserProfile } from '../types/astro';
 
 export const SIDEBAR_ITEMS: Array<{ key: ModuleKey; label: string; tamil: string; icon: React.ComponentType<any> }> = [
@@ -225,7 +225,7 @@ export const LayoutShell: React.FC<Props> = ({
             {/* User Profile + Logout */}
             <div className="flex items-center gap-2 border-l border-[#D4AF37]/20 pl-2.5">
               <div className="hidden text-right md:block">
-                <div className="text-xs font-semibold text-[#FBF8F1]">{user.name}</div>
+                <div className="text-xs font-semibold text-[#FBF8F1]">{toTamilUserName(user.name, user.role)}</div>
                 <div className="text-[10px] text-[#D4AF37]">{toTamilRole(user.role)}</div>
               </div>
               <button

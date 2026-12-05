@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Plus, Search, Trash2, Edit2, Database, ShieldCheck } from 'lucide-react';
 import { getT } from '../i18n/translations';
-import { toTamilRole } from '../i18n/tamilLabels';
+import { toTamilRole, toTamilUserName } from '../i18n/tamilLabels';
 import { apiRequest, openProtectedPdf } from '../services/api';
 import { AppLanguage, UserProfile } from '../types/astro';
 import {
@@ -335,7 +335,7 @@ export const SettingsPage: React.FC<{ user: UserProfile; language?: AppLanguage 
     <div className="space-y-6">
       <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5">
         <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">{t.settings.title}</h1>
-        <p className="text-xs text-[#C9C0AE]">{t.settings.signedInAs}: {user.name} ({toTamilRole(user.role)})</p>
+        <p className="text-xs text-[#C9C0AE]">{t.settings.signedInAs}: {toTamilUserName(user.name, user.role)} ({toTamilRole(user.role)})</p>
       </div>
 
       {msg && <div className="rounded-lg border border-[#D4AF37]/40 bg-[#121B31] p-3 text-xs text-[#D4AF37]">{msg}</div>}

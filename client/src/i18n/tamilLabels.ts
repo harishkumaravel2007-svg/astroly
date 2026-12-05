@@ -183,3 +183,17 @@ export function toTamilPaksham(val?: string): string {
   if (/krishna|theipirai/i.test(val)) return 'கிருஷ்ண பக்ஷம் (தேய்பிறை)';
   return val;
 }
+
+export function toTamilUserName(name?: string, role?: string): string {
+  const trimmed = (name || '').trim();
+  if (
+    role === 'OWNER' ||
+    /sri\s+sundaramurthy/i.test(trimmed) ||
+    /kumaravel\s+ar+umugam/i.test(trimmed)
+  ) {
+    if (!trimmed || /sri\s+sundaramurthy/i.test(trimmed) || /kumaravel\s+ar+umugam/i.test(trimmed)) {
+      return 'குமாரவேல் ஆறுமுகம்';
+    }
+  }
+  return trimmed;
+}

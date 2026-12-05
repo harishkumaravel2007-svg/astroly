@@ -138,6 +138,12 @@ export async function seedDatabase() {
 
   const existingUsersCount = await prisma.user.count();
   let owner = await prisma.user.findFirst({ where: { role: { name: 'OWNER' } } });
+  if (owner && owner.name === 'Sri Sundaramurthy (Owner)') {
+    owner = await prisma.user.update({
+      where: { id: owner.id },
+      data: { name: 'குமாரவேல் ஆறுமுகம்' },
+    });
+  }
 
   if (existingUsersCount === 0) {
     const defaultPassHash = await bcrypt.hash('Vakya@2026', 10);
@@ -147,7 +153,7 @@ export async function seedDatabase() {
       update: {},
       create: {
         email: 'owner@vakyaastro.com',
-        name: 'Sri Sundaramurthy (Owner)',
+        name: 'குமாரவேல் ஆறுமுகம்',
         passwordHash: defaultPassHash,
         roleId: roles['OWNER'],
         languagePref: 'bilingual',
