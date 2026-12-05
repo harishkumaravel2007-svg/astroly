@@ -6,6 +6,7 @@ import {
   Search, Bell, Mic, LogOut, Menu, PlusCircle
 } from 'lucide-react';
 import { getT } from '../i18n/translations';
+import { toTamilRole } from '../i18n/tamilLabels';
 import { AppLanguage, ModuleKey, UserProfile } from '../types/astro';
 
 export const SIDEBAR_ITEMS: Array<{ key: ModuleKey; label: string; tamil: string; icon: React.ComponentType<any> }> = [
@@ -60,7 +61,7 @@ export const LayoutShell: React.FC<Props> = ({
   const [notifOpen, setNotifOpen] = useState(false);
   const t = getT(language);
 
-  const todayDisplay = new Date().toLocaleDateString('en-IN', {
+  const todayDisplay = new Date().toLocaleDateString('ta-IN', {
     weekday: 'short',
     day: '2-digit',
     month: 'short',
@@ -73,7 +74,7 @@ export const LayoutShell: React.FC<Props> = ({
       <div className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden">
         <img
           src="/images/thiruvalluvar-portrait.jpg"
-          alt="Thiruvalluvar Watermark"
+          alt="திருவள்ளுவர்"
           className="h-[340px] w-[340px] rounded-full object-cover opacity-[0.045] grayscale-[20%] md:h-[460px] md:w-[460px]"
         />
       </div>
@@ -89,7 +90,7 @@ export const LayoutShell: React.FC<Props> = ({
             <div className="flex items-center gap-2.5">
               <img
                 src="/images/thiruvalluvar-portrait.jpg"
-                alt="Thiruvalluvar"
+                alt="திருவள்ளுவர்"
                 className="h-9 w-9 rounded-full border border-[#D4AF37]/60 object-cover"
               />
               <div>
@@ -103,7 +104,7 @@ export const LayoutShell: React.FC<Props> = ({
           <button
             onClick={() => setCollapsed((c) => !c)}
             className="hidden rounded-lg p-1.5 text-[#C9C0AE] hover:bg-[#121B31] hover:text-[#D4AF37] lg:block"
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'பட்டியலை விரிவாக்கு' : 'பட்டியலைச் சுருக்கு'}
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
@@ -120,7 +121,7 @@ export const LayoutShell: React.FC<Props> = ({
                   onSelectModule(item.key);
                   setMobileOpen(false);
                 }}
-                title={item.label}
+                title={t.nav[item.key]}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
                   active
                     ? 'border border-[#D4AF37]/40 bg-gradient-to-r from-[#D4AF37]/20 to-transparent text-[#D4AF37]'
@@ -178,17 +179,13 @@ export const LayoutShell: React.FC<Props> = ({
               <PlusCircle className="h-3.5 w-3.5" /> {t.common.newJathagam}
             </button>
 
-            {/* Language Selector */}
-            <select
-              aria-label="Language Selector"
-              value={language}
-              onChange={(e) => onLanguageChange(e.target.value as AppLanguage)}
-              className="rounded-lg border border-[#D4AF37]/25 bg-[#121B31] px-2 py-1.5 text-xs text-[#FBF8F1] focus:outline-none"
+            {/* Pure Tamil Badge */}
+            <span
+              onClick={() => onLanguageChange('ta')}
+              className="rounded-lg border border-[#D4AF37]/25 bg-[#121B31] px-2.5 py-1.5 text-xs font-medium text-[#D4AF37]"
             >
-              <option value="ta">தமிழ்</option>
-              <option value="en">English</option>
-              <option value="tanglish">Tanglish</option>
-            </select>
+              தமிழ்
+            </span>
 
             {/* Voice Assistant */}
             <button
@@ -213,7 +210,7 @@ export const LayoutShell: React.FC<Props> = ({
               </button>
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-72 rounded-xl border border-[#D4AF37]/30 bg-[#0B1222] p-3 shadow-2xl">
-                  <div className="mb-2 text-xs font-semibold text-[#D4AF37]">Astrology Alerts</div>
+                  <div className="mb-2 text-xs font-semibold text-[#D4AF37]">{t.common.alertsTitle}</div>
                   <div className="space-y-1.5 text-xs text-[#EAE2D0]">
                     {notifications.map((n, i) => (
                       <div key={i} className="rounded bg-[#121B31] p-2">
@@ -229,11 +226,11 @@ export const LayoutShell: React.FC<Props> = ({
             <div className="flex items-center gap-2 border-l border-[#D4AF37]/20 pl-2.5">
               <div className="hidden text-right md:block">
                 <div className="text-xs font-semibold text-[#FBF8F1]">{user.name}</div>
-                <div className="text-[10px] text-[#D4AF37]">{user.role}</div>
+                <div className="text-[10px] text-[#D4AF37]">{toTamilRole(user.role)}</div>
               </div>
               <button
                 onClick={onLogout}
-                title="Sign out"
+                title={t.common.signOut}
                 className="rounded-lg border border-[#D4AF37]/25 p-1.5 text-[#C9C0AE] hover:border-red-500/50 hover:text-red-400"
               >
                 <LogOut className="h-4 w-4" />

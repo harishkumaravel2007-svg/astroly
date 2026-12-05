@@ -22,11 +22,43 @@ export function setToken(token: string | null) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
+export function localizeApiError(msg: string, status?: number): string {
+  const lower = msg.toLowerCase();
+  if (lower.includes('invalid credentials') || lower.includes('invalid email or password')) {
+    return 'மின்னஞ்சல் அல்லது கடவுச்சொல் தவறானது.';
+  }
+  if (lower.includes('locked')) {
+    return 'தவறான முயற்சிகள் அதிகமானதால் கணக்கு தற்காலிகமாகப் பூட்டப்பட்டுள்ளது.';
+  }
+  if (lower.includes('two-factor') || lower.includes('totp')) {
+    return 'இரு-படி சரிபார்ப்பு குறியீடு தேவை அல்லது தவறானது.';
+  }
+  if (lower.includes('unauthorized') || status === 401) {
+    return 'அங்கீகாரம் இல்லை. மீண்டும் உள்நுழையவும்.';
+  }
+  if (lower.includes('forbidden') || lower.includes('permission') || status === 403) {
+    return 'இந்தச் செயலைச் செய்ய உங்களுக்கு அனுமதி இல்லை.';
+  }
+  if (lower.includes('not found') || status === 404) {
+    return 'கோரப்பட்ட தகவல் கிடைக்கவில்லை.';
+  }
+  if (lower.includes('already exists') || status === 409) {
+    return 'இந்தப் பதிவு ஏற்கனவே உள்ளது.';
+  }
+  if (lower.includes('too many requests') || status === 429) {
+    return 'அதிகப்படியான கோரிக்கைகள். சற்று நேரம் கழித்து முயற்சிக்கவும்.';
+  }
+  if (/[\u0B80-\u0BFF]/.test(msg)) {
+    return msg;
+  }
+  return status ? `கோரிக்கை தோல்வியடைந்தது (நிலை ${status}).` : 'செயல்பாட்டில் பிழை ஏற்பட்டது.';
+}
+
 export class ApiError extends Error {
   status: number;
   data: any;
   constructor(message: string, status: number, data: any) {
-    super(message);
+    super(localizeApiError(message, status));
     this.status = status;
     this.data = data;
   }

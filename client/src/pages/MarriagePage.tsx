@@ -102,16 +102,16 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
               onChange={(e) => setMethod(e.target.value as CalculationMethod)}
               className="rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs font-semibold text-[#D4AF37]"
             >
-              <option value="VAKYA">Vakya Panchangam</option>
-              <option value="DRIK">Drik Ganitha</option>
+              <option value="VAKYA">{t.common.vakyaLabel}</option>
+              <option value="DRIK">{t.common.drikLabel}</option>
             </select>
             {result && (
               <>
                 <button type="button" onClick={handlePdf} className="flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs text-[#FBF8F1]">
-                  <Download className="h-3.5 w-3.5 text-[#D4AF37]" /> PDF
+                  <Download className="h-3.5 w-3.5 text-[#D4AF37]" /> {t.common.exportPdf}
                 </button>
                 <button type="button" onClick={() => window.print()} className="flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs text-[#FBF8F1]">
-                  <Printer className="h-3.5 w-3.5 text-[#D4AF37]" /> Print
+                  <Printer className="h-3.5 w-3.5 text-[#D4AF37]" /> {t.common.print}
                 </button>
               </>
             )}
@@ -121,12 +121,12 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* BRIDE */}
           <div className="space-y-3 rounded-xl border border-[#D4AF37]/20 bg-[#070B16] p-4">
-            <div className="text-xs font-semibold text-[#D4AF37]">Bride Details (மணமகள்)</div>
+            <div className="text-xs font-semibold text-[#D4AF37]">{t.marriage.brideDetails}</div>
             <input
               required
               value={bride.name}
               onChange={(e) => setBride({ ...bride, name: e.target.value })}
-              placeholder="Bride Name"
+              placeholder="மணமகள் பெயர்"
               className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#0B1222] px-3 py-1.5 text-xs text-[#FBF8F1]"
             />
             <div className="grid grid-cols-2 gap-2">
@@ -159,12 +159,12 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
 
           {/* GROOM */}
           <div className="space-y-3 rounded-xl border border-[#D4AF37]/20 bg-[#070B16] p-4">
-            <div className="text-xs font-semibold text-[#D4AF37]">Groom Details (மணமகன்)</div>
+            <div className="text-xs font-semibold text-[#D4AF37]">{t.marriage.groomDetails}</div>
             <input
               required
               value={groom.name}
               onChange={(e) => setGroom({ ...groom, name: e.target.value })}
-              placeholder="Groom Name"
+              placeholder="மணமகன் பெயர்"
               className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#0B1222] px-3 py-1.5 text-xs text-[#FBF8F1]"
             />
             <div className="grid grid-cols-2 gap-2">
@@ -211,14 +211,14 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
           <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-xs text-[#C9C0AE]">Traditional Assessment Verdict ({result.calculationMethod})</div>
+                <div className="text-xs text-[#C9C0AE]">{t.marriage.verdictLabel} ({result.calculationMethod === 'VAKYA' ? 'வாக்கியம்' : 'திருக்கணிதம்'})</div>
                 <div className="font-serif-luxury text-xl font-bold text-[#D4AF37]">
-                  {result.overallVerdict} ({result.matchedCount} of 10 Poruthams)
+                  {result.overallVerdict} (பத்து பொருத்தங்களில் {result.matchedCount} பொருந்தியுள்ளது)
                 </div>
               </div>
               <div className="text-xs text-[#EAE2D0]">
-                <div>Bride: {result.brideChart.panchangamAtBirth.nakshatra} • {result.brideChart.moonSign.name}</div>
-                <div>Groom: {result.groomChart.panchangamAtBirth.nakshatra} • {result.groomChart.moonSign.name}</div>
+                <div>மணமகள்: {result.brideChart.panchangamAtBirth.nakshatra} • {result.brideChart.moonSign.tamilName}</div>
+                <div>மணமகன்: {result.groomChart.panchangamAtBirth.nakshatra} • {result.groomChart.moonSign.tamilName}</div>
               </div>
             </div>
             <p className="mt-2 text-xs text-[#EAE2D0]">{result.summaryNarrative}</p>
@@ -227,24 +227,23 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
 
           <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5">
             <h2 className="font-serif-luxury mb-3 text-sm font-semibold text-[#D4AF37]">
-              Traditional 10 Porutham Analysis
+              {t.marriage.tenPoruthamTitle}
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-[#D4AF37]/20 text-[#D4AF37]">
-                    <th className="py-2">Porutham</th>
-                    <th className="py-2">Result</th>
-                    <th className="py-2">Calculation</th>
-                    <th className="py-2">Explanation & Caveats</th>
+                    <th className="py-2">பொருத்தம்</th>
+                    <th className="py-2">முடிவு</th>
+                    <th className="py-2">கணக்கீடு</th>
+                    <th className="py-2">விளக்கம் மற்றும் குறிப்புகள்</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D4AF37]/10">
                   {result.poruthams.map((p: any) => (
                     <tr key={p.name}>
                       <td className="py-2.5 font-semibold text-[#FBF8F1]">
-                        {p.name}
-                        <div className="text-[10px] text-[#C9C0AE]">{p.tamilName}</div>
+                        {p.tamilName || p.name}
                       </td>
                       <td className="py-2.5">
                         <span
@@ -256,13 +255,13 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
                               : 'bg-rose-500/20 text-rose-300'
                           }`}
                         >
-                          {p.result}
+                          {p.result.includes('Match') ? 'பொருந்துகிறது' : p.result.includes('Moderate') ? 'மிதமான பொருத்தம்' : 'பொருந்தவில்லை'}
                         </span>
                       </td>
                       <td className="py-2.5 text-[#EAE2D0]">{p.calculationDetails}</td>
                       <td className="py-2.5 text-[#C9C0AE]">
                         <div>{p.explanation}</div>
-                        <div className="text-[10px] text-[#D4AF37]/80">Ref: {p.traditionalReference} • Caveat: {p.caveats}</div>
+                        <div className="text-[10px] text-[#D4AF37]/80">ஆதாரம்: {p.traditionalReference} • குறிப்பு: {p.caveats}</div>
                       </td>
                     </tr>
                   ))}
@@ -273,12 +272,12 @@ export const MarriagePage: React.FC<Props> = ({ locations, language }) => {
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-4 text-xs">
-              <div className="font-semibold text-[#D4AF37]">Kuja / Sevvai Dosham</div>
+              <div className="font-semibold text-[#D4AF37]">{t.marriage.kujaDosham}</div>
               <div className="mt-1 font-medium text-[#FBF8F1]">{result.criticalChecks.kujaDosham.status}</div>
               <p className="mt-1 text-[#C9C0AE]">{result.criticalChecks.kujaDosham.details}</p>
             </div>
             <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-4 text-xs">
-              <div className="font-semibold text-[#D4AF37]">7th House, Venus/Jupiter & Dasha</div>
+              <div className="font-semibold text-[#D4AF37]">{t.marriage.seventhHouse}</div>
               <p className="mt-1 text-[#EAE2D0]">{result.criticalChecks.seventhHouseAnalysis}</p>
               <p className="mt-1 text-[#C9C0AE]">{result.criticalChecks.venusJupiterAnalysis}</p>
               <p className="mt-1 text-[#C9C0AE]">{result.criticalChecks.dashaCompatibility}</p>

@@ -179,9 +179,9 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
 
       {pdfUrl && (
         <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-300">
-          PDF Generated & Saved:{' '}
+          ஆவணம் உருவாக்கப்பட்டுச் சேமிக்கப்பட்டது:{' '}
           <a href={pdfUrl} target="_blank" rel="noreferrer" className="underline">
-            Open PDF
+            ஆவணத்தைத் திற
           </a>
         </div>
       )}
@@ -189,22 +189,22 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
       {/* TABS */}
       <div className="flex gap-2">
         {[
-          { k: 'daily', label: 'Daily Panchangam' },
-          { k: 'monthly', label: 'Monthly Panchangam' },
-          { k: 'annual', label: 'Annual Festivals & Observances' },
-        ].map((t) => (
+          { k: 'daily', label: t.panchangam.dailyTab },
+          { k: 'monthly', label: t.panchangam.monthlyTab },
+          { k: 'annual', label: t.panchangam.annualTab },
+        ].map((tabItem) => (
           <button
-            key={t.k}
+            key={tabItem.k}
             onClick={() => {
-              setTab(t.k as any);
-              if (t.k === 'monthly' && monthlyDays.length === 0) handleLoadMonthly();
-              if (t.k === 'annual' && annualObs.length === 0) handleLoadAnnual();
+              setTab(tabItem.k as any);
+              if (tabItem.k === 'monthly' && monthlyDays.length === 0) handleLoadMonthly();
+              if (tabItem.k === 'annual' && annualObs.length === 0) handleLoadAnnual();
             }}
             className={`rounded-lg px-4 py-2 text-xs font-semibold ${
-              tab === t.k ? 'bg-[#D4AF37] text-[#070B16]' : 'border border-[#D4AF37]/25 bg-[#0B1222] text-[#C9C0AE]'
+              tab === tabItem.k ? 'bg-[#D4AF37] text-[#070B16]' : 'border border-[#D4AF37]/25 bg-[#0B1222] text-[#C9C0AE]'
             }`}
           >
-            {t.label}
+            {tabItem.label}
           </button>
         ))}
       </div>
@@ -213,30 +213,30 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-4 text-xs">
-              <div className="font-semibold text-[#D4AF37]">Tamil Calendar</div>
+              <div className="font-semibold text-[#D4AF37]">{t.panchangam.tamilCalendar}</div>
               <div className="mt-2 space-y-1 text-[#EAE2D0]">
-                <div>Year: <strong>{panchangam.tamilYear.en} ({panchangam.tamilYear.ta})</strong></div>
-                <div>Month: <strong>{panchangam.tamilMonth.en} ({panchangam.tamilMonth.ta})</strong></div>
-                <div>Day: <strong>{panchangam.tamilDay}</strong></div>
-                <div>Paksham: <strong>{panchangam.paksham}</strong></div>
+                <div>ஆண்டு: <strong>{panchangam.tamilYear.ta}</strong></div>
+                <div>மாதம்: <strong>{panchangam.tamilMonth.ta}</strong></div>
+                <div>தேதி: <strong>{panchangam.tamilDay}</strong></div>
+                <div>பக்ஷம்: <strong>{panchangam.paksham}</strong></div>
               </div>
             </div>
             <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-4 text-xs">
-              <div className="font-semibold text-[#D4AF37]">Pancha-Angas (5 Limbs)</div>
+              <div className="font-semibold text-[#D4AF37]">{t.panchangam.panchaAngas}</div>
               <div className="mt-2 space-y-1 text-[#EAE2D0]">
-                <div>Varam: <strong>{panchangam.varam.en} / {panchangam.varam.ta}</strong></div>
-                <div>Tithi: <strong>{panchangam.tithi.name}</strong></div>
-                <div>Nakshatram: <strong>{panchangam.nakshatram.name} ({panchangam.nakshatram.tamilName})</strong></div>
-                <div>Yogam: <strong>{panchangam.yogam.name}</strong> • Karanam: <strong>{panchangam.karanam.name}</strong></div>
+                <div>வாரம்: <strong>{panchangam.varam.ta}</strong></div>
+                <div>திதி: <strong>{panchangam.tithi.name}</strong></div>
+                <div>நட்சத்திரம்: <strong>{panchangam.nakshatram.tamilName}</strong></div>
+                <div>யோகம்: <strong>{panchangam.yogam.name}</strong> • கரணம்: <strong>{panchangam.karanam.name}</strong></div>
               </div>
             </div>
             <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0B1222] p-4 text-xs">
-              <div className="font-semibold text-[#D4AF37]">Auspicious & Inauspicious Windows</div>
+              <div className="font-semibold text-[#D4AF37]">{t.panchangam.auspiciousWindows}</div>
               <div className="mt-2 space-y-1 text-[#EAE2D0]">
-                <div>Rahu Kalam: <strong className="text-rose-300">{panchangam.rahuKalam}</strong></div>
-                <div>Yamagandam: <strong className="text-rose-300">{panchangam.yamagandam}</strong></div>
-                <div>Kuligai: <strong className="text-emerald-300">{panchangam.kuligai}</strong></div>
-                <div>Abhijit: <strong className="text-emerald-300">{panchangam.abhijitMuhurtham}</strong></div>
+                <div>இராகு காலம்: <strong className="text-rose-300">{panchangam.rahuKalam}</strong></div>
+                <div>எமகண்டம்: <strong className="text-rose-300">{panchangam.yamagandam}</strong></div>
+                <div>குளிகை: <strong className="text-emerald-300">{panchangam.kuligai}</strong></div>
+                <div>அபிஜித்: <strong className="text-emerald-300">{panchangam.abhijitMuhurtham}</strong></div>
               </div>
             </div>
           </div>
@@ -253,13 +253,13 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
                 onClick={handleLoadProkeralaRef}
                 className="rounded-lg border border-[#D4AF37]/35 bg-[#121B31] px-3 py-1 text-xs text-[#D4AF37] hover:bg-[#D4AF37]/10"
               >
-                Compare with Prokerala Reference
+                வெளிப்புற ஒப்பீட்டுத் தரவைப் பார்
               </button>
             </div>
             {prokeralaErr && <div className="mb-2 text-xs text-amber-300">{prokeralaErr}</div>}
             {prokeralaRef && (
               <div className="mb-3 rounded-lg border border-[#D4AF37]/25 bg-[#070B16] p-3 text-xs text-[#EAE2D0]">
-                <strong className="text-[#D4AF37]">Prokerala External Reference ({prokeralaRef.ayanamsa}):</strong>{' '}
+                <strong className="text-[#D4AF37]">வெளிப்புற ஒப்பீட்டுத் தரவு ({prokeralaRef.ayanamsa}):</strong>{' '}
                 {prokeralaRef.disclaimer}
                 <pre className="mt-1 max-h-32 overflow-auto text-[10px] text-[#C9C0AE]">
                   {JSON.stringify(prokeralaRef.raw?.data || prokeralaRef.raw, null, 2).slice(0, 600)}
@@ -270,11 +270,11 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-[#D4AF37]/20 text-[#D4AF37]">
-                    <th className="py-2">Metric</th>
-                    <th className="py-2">Vakya Tradition</th>
-                    <th className="py-2">Drik Ganitha</th>
-                    <th className="py-2">Delta</th>
-                    <th className="py-2">Reference Note</th>
+                    <th className="py-2">அளவீடு</th>
+                    <th className="py-2">வாக்கிய முறை</th>
+                    <th className="py-2">திருக்கணிதம்</th>
+                    <th className="py-2">வேறுபாடு</th>
+                    <th className="py-2">குறிப்பு</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D4AF37]/10">
@@ -297,34 +297,34 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
       {tab === 'monthly' && (
         <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#D4AF37]">Monthly Panchangam ({date.slice(0, 7)})</h3>
+            <h3 className="text-sm font-semibold text-[#D4AF37]">{t.panchangam.monthlyTab} ({date.slice(0, 7)})</h3>
             <button onClick={handleLoadMonthly} className="rounded bg-[#D4AF37] px-3 py-1 text-xs font-semibold text-[#070B16]">
-              Reload Month
+              {t.panchangam.reloadMonth}
             </button>
           </div>
           {loading ? (
-            <div className="text-xs text-[#D4AF37]">Calculating month...</div>
+            <div className="text-xs text-[#D4AF37]">{t.common.calculating}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-[#D4AF37]/20 text-[#D4AF37]">
-                    <th className="py-2">Date</th>
-                    <th className="py-2">Tamil Date</th>
-                    <th className="py-2">Varam</th>
-                    <th className="py-2">Tithi</th>
-                    <th className="py-2">Nakshatram</th>
-                    <th className="py-2">Observances</th>
+                    <th className="py-2">தேதி</th>
+                    <th className="py-2">தமிழ் தேதி</th>
+                    <th className="py-2">வாரம்</th>
+                    <th className="py-2">திதி</th>
+                    <th className="py-2">நட்சத்திரம்</th>
+                    <th className="py-2">விசேஷங்கள்</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D4AF37]/10">
                   {monthlyDays.map((d) => (
                     <tr key={d.date}>
                       <td className="py-2 font-medium text-[#FBF8F1]">{d.date}</td>
-                      <td className="py-2 text-[#D4AF37]">{d.tamilMonth.en} {d.tamilDay}</td>
-                      <td className="py-2">{d.varam.en}</td>
+                      <td className="py-2 text-[#D4AF37]">{d.tamilMonth.ta} {d.tamilDay}</td>
+                      <td className="py-2">{d.varam.ta}</td>
                       <td className="py-2">{d.tithi.name}</td>
-                      <td className="py-2">{d.nakshatram.name}</td>
+                      <td className="py-2">{d.nakshatram.tamilName}</td>
                       <td className="py-2 text-emerald-300">{d.observances.join(', ') || '—'}</td>
                     </tr>
                   ))}
@@ -339,20 +339,20 @@ export const PanchangamPage: React.FC<Props> = ({ panchangam, locations, languag
         <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-[#D4AF37]">
-              Annual Amavasai, Pournami, Ekadashi, Pradosham & Festivals ({date.slice(0, 4)})
+              வருடாந்திர அமாவாசை, பௌர்ணமி, ஏகாதசி, பிரதோஷம் & பண்டிகைகள் ({date.slice(0, 4)})
             </h3>
             <button onClick={handleLoadAnnual} className="rounded bg-[#D4AF37] px-3 py-1 text-xs font-semibold text-[#070B16]">
-              Reload Year
+              {t.panchangam.reloadYear}
             </button>
           </div>
           <div className="max-h-[480px] overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[#D4AF37]/20 text-[#D4AF37]">
-                  <th className="py-2">Date</th>
-                  <th className="py-2">Tamil Date</th>
-                  <th className="py-2">Nakshatram</th>
-                  <th className="py-2">Observance</th>
+                  <th className="py-2">தேதி</th>
+                  <th className="py-2">தமிழ் தேதி</th>
+                  <th className="py-2">நட்சத்திரம்</th>
+                  <th className="py-2">விசேஷம்</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D4AF37]/10">

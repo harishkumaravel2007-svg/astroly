@@ -34,9 +34,9 @@ export function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeModule, setActiveModule] = useState<ModuleKey>('dashboard');
-  const [language, setLanguage] = useState<AppLanguage>(() => {
-    const saved = localStorage.getItem('vakya_astro_lang');
-    return saved === 'ta' || saved === 'en' || saved === 'tanglish' ? saved : 'en';
+  const [language] = useState<AppLanguage>(() => {
+    localStorage.setItem('vakya_astro_lang', 'ta');
+    return 'ta';
   });
   const [globalSearch, setGlobalSearch] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -57,23 +57,18 @@ export function App() {
     apiRequest<{ user: UserProfile }>('/auth/me')
       .then((res) => {
         setUser(res.user);
-        const pref = res.user.languagePref;
-        if (pref === 'ta' || pref === 'en' || pref === 'tanglish') {
-          setLanguage(pref);
-          localStorage.setItem('vakya_astro_lang', pref);
-        }
+        localStorage.setItem('vakya_astro_lang', 'ta');
       })
       .catch(() => setToken(null))
       .finally(() => setCheckingAuth(false));
   }, []);
 
-  const handleLanguageChange = (lang: AppLanguage) => {
-    setLanguage(lang);
-    localStorage.setItem('vakya_astro_lang', lang);
+  const handleLanguageChange = (_lang: AppLanguage) => {
+    localStorage.setItem('vakya_astro_lang', 'ta');
     if (user) {
       apiRequest('/auth/language', {
         method: 'PUT',
-        body: JSON.stringify({ languagePref: lang }),
+        body: JSON.stringify({ languagePref: 'ta' }),
       }).catch(() => {});
     }
   };
@@ -131,8 +126,8 @@ export function App() {
         method: 'POST',
         body: JSON.stringify({
           reportType: 'JATHAGAM',
-          language,
-          title: `Jathagam - ${activeChart.input.name}`,
+          language: 'ta',
+          title: `சாதகம் - ${activeChart.input.name}`,
           chartId: activeChartId ?? undefined,
           payload: activeChart,
         }),
@@ -144,7 +139,7 @@ export function App() {
   if (checkingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#070B16] text-sm text-[#D4AF37]">
-        Initializing VAKYA ASTRO – Professional Edition...
+        வாக்கிய அஸ்ட்ரோ – தொழில்முறை பதிப்பு ஏற்றப்படுகிறது...
       </div>
     );
   }
@@ -156,10 +151,7 @@ export function App() {
         onLanguageChange={handleLanguageChange}
         onLoginSuccess={(u) => {
           setUser(u);
-          if (u.languagePref === 'ta' || u.languagePref === 'en' || u.languagePref === 'tanglish') {
-            setLanguage(u.languagePref);
-            localStorage.setItem('vakya_astro_lang', u.languagePref);
-          }
+          localStorage.setItem('vakya_astro_lang', 'ta');
         }}
       />
     );
@@ -167,9 +159,9 @@ export function App() {
 
   const notifications = panchangam
     ? [
-        `Today (${panchangam.date}): ${panchangam.tithi.name} • ${panchangam.nakshatram.name}`,
-        `Chandrashtamam: ${panchangam.chandrashtamam.rasiName}`,
-        `Rahu Kalam: ${panchangam.rahuKalam}`,
+        `இன்று (${panchangam.date}): ${panchangam.tithi.name} • ${panchangam.nakshatram.tamilName}`,
+        `சந்திராஷ்டமம்: ${panchangam.chandrashtamam.rasiName}`,
+        `இராகு காலம்: ${panchangam.rahuKalam}`,
       ]
     : [];
 
@@ -236,7 +228,7 @@ export function App() {
         <div className="space-y-4">
           <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5">
             <h1 className="font-serif-luxury text-xl font-bold text-[#D4AF37]">
-              AI Astrology Chat Assistant
+              செயற்கை நுண்ணறிவு ஜோதிட உரையாடல் உதவியாளர்
             </h1>
           </div>
           <AiChatWidget module="chat" activeChart={activeChart} activeChartId={activeChartId} language={language} />

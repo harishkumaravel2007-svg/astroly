@@ -69,21 +69,21 @@ export const PredictionsPage: React.FC<Props> = ({ activeChart, activeChartId, l
                 <Compass className="h-4 w-4" /> {p.category}
               </div>
               <span className="rounded bg-[#D4AF37]/15 px-2 py-0.5 text-[10px] font-semibold text-[#D4AF37]">
-                Confidence: {p.confidence}
+                {t.predictions.confidence}: {p.confidence}
               </span>
             </div>
             <p className="mt-2 text-sm text-[#FBF8F1]">{p.prediction}</p>
-            <div className="mt-2 text-[11px] text-[#D4AF37]">Applicable Period: {p.applicablePeriod}</div>
+            <div className="mt-2 text-[11px] text-[#D4AF37]">{t.predictions.period}: {p.applicablePeriod}</div>
 
             <div className="mt-3 space-y-1 text-[#EAE2D0]">
-              <div className="font-semibold text-[#C9C0AE]">Supporting Astrological Factors:</div>
+              <div className="font-semibold text-[#C9C0AE]">{t.predictions.supportingFactors}:</div>
               {p.supportingFactors.map((f: string, i: number) => (
                 <div key={i}>• {f}</div>
               ))}
             </div>
 
             <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-950/20 p-2.5 text-[11px] text-amber-200">
-              <strong>Conflicting / Qualifying Indications:</strong> {p.conflictingIndications.join(' ')}
+              <strong>{t.predictions.conflicting}:</strong> {p.conflictingIndications.join(' ')}
             </div>
 
             <div className="mt-2 text-[10px] text-[#C9C0AE]/80">

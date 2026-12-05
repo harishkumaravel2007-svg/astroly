@@ -19,6 +19,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { apiRequest, downloadWithAuth } from '../services/api';
+import { toTamilRole } from '../i18n/tamilLabels';
 
 export interface CustomerOption {
   id: string;
@@ -70,7 +71,7 @@ export const AccountSecurityPanel: React.FC<{
       const res = await apiRequest<any>('/auth/sessions');
       setSessions(res.sessions || []);
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to load sessions' });
+      setMsg({ type: 'err', text: e.message || 'அமர்வுகளை ஏற்ற முடியவில்லை' });
     }
   }, []);
 
@@ -86,7 +87,7 @@ export const AccountSecurityPanel: React.FC<{
       setSetupData({ secret: res.secret, otpauthUri: res.otpauthUri });
       setRecoveryCodes([]);
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || '2FA setup failed' });
+      setMsg({ type: 'err', text: e.message || 'இரு-படி சரிபார்ப்பு அமைப்பு தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -104,9 +105,9 @@ export const AccountSecurityPanel: React.FC<{
       setRecoveryCodes(res.recoveryCodes || []);
       setSetupData(null);
       setEnableCode('');
-      setMsg({ type: 'ok', text: 'Two-Factor Authentication enabled. Save your recovery codes securely.' });
+      setMsg({ type: 'ok', text: 'இரு-படி சரிபார்ப்பு இயக்கப்பட்டது. மீட்புக் குறியீடுகளைப் பாதுகாப்பாகச் சேமிக்கவும்.' });
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Invalid TOTP verification code' });
+      setMsg({ type: 'err', text: e.message || 'தவறான சரிபார்ப்புக் குறியீடு' });
     } finally {
       setLoading(false);
     }
@@ -125,9 +126,9 @@ export const AccountSecurityPanel: React.FC<{
       setDisablePassword('');
       setRecoveryCodes([]);
       setSetupData(null);
-      setMsg({ type: 'ok', text: 'Two-Factor Authentication disabled.' });
+      setMsg({ type: 'ok', text: 'இரு-படி சரிபார்ப்பு நிறுத்தப்பட்டது.' });
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to disable 2FA' });
+      setMsg({ type: 'err', text: e.message || 'இரு-படி சரிபார்ப்பை நிறுத்த முடியவில்லை' });
     } finally {
       setLoading(false);
     }
@@ -139,9 +140,9 @@ export const AccountSecurityPanel: React.FC<{
     try {
       await apiRequest<any>(`/auth/sessions/${id}`, { method: 'DELETE' });
       await loadSessions();
-      setMsg({ type: 'ok', text: 'Session revoked.' });
+      setMsg({ type: 'ok', text: 'அமர்வு ரத்து செய்யப்பட்டது.' });
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to revoke session' });
+      setMsg({ type: 'err', text: e.message || 'அமர்வை ரத்து செய்ய முடியவில்லை' });
     } finally {
       setLoading(false);
     }
@@ -152,12 +153,12 @@ export const AccountSecurityPanel: React.FC<{
     setMsg(null);
     try {
       await apiRequest<any>('/auth/logout-all', { method: 'POST' });
-      setMsg({ type: 'ok', text: 'All sessions revoked. Signing out...' });
+      setMsg({ type: 'ok', text: 'அனைத்து அமர்வுகளும் ரத்து செய்யப்பட்டன. வெளியேறுகிறது...' });
       if (onLogout) {
         setTimeout(onLogout, 800);
       }
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to revoke all sessions' });
+      setMsg({ type: 'err', text: e.message || 'அனைத்து அமர்வுகளையும் ரத்து செய்ய முடியவில்லை' });
     } finally {
       setLoading(false);
     }
@@ -167,14 +168,14 @@ export const AccountSecurityPanel: React.FC<{
     <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#D4AF37]">
-          <ShieldCheck className="h-4 w-4" /> Account Security (TOTP 2FA & Active Sessions)
+          <ShieldCheck className="h-4 w-4" /> கணக்கு பாதுகாப்பு (இரு-படி சரிபார்ப்பு மற்றும் செயலில் உள்ள அமர்வுகள்)
         </div>
         <button
           type="button"
           onClick={loadSessions}
           className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1 text-[11px] text-[#C9C0AE] hover:text-white"
         >
-          <RefreshCw className="h-3 w-3" /> Refresh
+          <RefreshCw className="h-3 w-3" /> புதுப்பி
         </button>
       </div>
 
@@ -194,10 +195,10 @@ export const AccountSecurityPanel: React.FC<{
         {/* TOTP 2FA */}
         <div className="rounded-xl border border-white/10 bg-[#070B16] p-4 space-y-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#F7F1E3]">
-            <KeyRound className="h-4 w-4 text-[#D4AF37]" /> Authenticator App (TOTP 2FA)
+            <KeyRound className="h-4 w-4 text-[#D4AF37]" /> அங்கீகார செயலி (இரு-படி சரிபார்ப்பு)
           </div>
           <p className="text-[11px] text-[#9E9585]">
-            Protect your account with a 6-digit authenticator code and one-time recovery codes.
+            6-இலக்க அங்கீகாரக் குறியீடு மற்றும் ஒருமுறை மீட்புக் குறியீடுகள் மூலம் உங்கள் கணக்கைப் பாதுகாக்கவும்.
           </p>
 
           {!setupData ? (
@@ -207,21 +208,21 @@ export const AccountSecurityPanel: React.FC<{
               onClick={handleSetup2FA}
               className="rounded-lg bg-[#D4AF37] px-3 py-1.5 text-xs font-semibold text-[#070B16] hover:bg-[#e1be49] disabled:opacity-60"
             >
-              Generate TOTP Setup Secret
+              இரு-படி சரிபார்ப்பு இரகசியக் குறியீடு உருவாக்கு
             </button>
           ) : (
             <form onSubmit={handleEnable2FA} className="space-y-2.5">
               <div className="rounded-lg border border-[#D4AF37]/30 bg-[#0B1222] p-2.5 text-[11px] space-y-1">
-                <div className="text-[#9E9585]">Manual Setup Key:</div>
+                <div className="text-[#9E9585]">கைமுறை அமைப்புக் குறியீடு:</div>
                 <div className="font-mono text-[#D4AF37] break-all select-all">{setupData.secret}</div>
-                <div className="text-[#9E9585] pt-1">OTPAuth URI:</div>
+                <div className="text-[#9E9585] pt-1">இணைப்பு முகவரி:</div>
                 <div className="font-mono text-[10px] text-[#C9C0AE] break-all select-all">{setupData.otpauthUri}</div>
               </div>
               <div className="flex gap-2">
                 <input
                   value={enableCode}
                   onChange={(e) => setEnableCode(e.target.value)}
-                  placeholder="Enter 6-digit code"
+                  placeholder="6-இலக்கக் குறியீட்டை உள்ளிடவும்"
                   maxLength={6}
                   required
                   className="flex-1 rounded-lg border border-white/10 bg-[#0B1222] px-3 py-1.5 text-xs text-white"
@@ -231,7 +232,7 @@ export const AccountSecurityPanel: React.FC<{
                   disabled={loading}
                   className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-[#070B16] disabled:opacity-60"
                 >
-                  Verify & Enable
+                  சரிபார்த்து இயக்கு
                 </button>
               </div>
             </form>
@@ -240,7 +241,7 @@ export const AccountSecurityPanel: React.FC<{
           {recoveryCodes.length > 0 && (
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 space-y-1.5">
               <div className="text-[11px] font-semibold text-amber-200">
-                Save these {recoveryCodes.length} one-time recovery codes now:
+                இந்த {recoveryCodes.length} ஒருமுறை மீட்புக் குறியீடுகளை இப்போது சேமிக்கவும்:
               </div>
               <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[#F7F1E3]">
                 {recoveryCodes.map((c) => (
@@ -257,7 +258,7 @@ export const AccountSecurityPanel: React.FC<{
               type="password"
               value={disablePassword}
               onChange={(e) => setDisablePassword(e.target.value)}
-              placeholder="Current password to disable 2FA"
+              placeholder="இரு-படி சரிபார்ப்பை நிறுத்த தற்போதைய கடவுச்சொல்"
               className="flex-1 min-w-[180px] rounded-lg border border-white/10 bg-[#0B1222] px-3 py-1.5 text-xs text-white"
             />
             <button
@@ -265,7 +266,7 @@ export const AccountSecurityPanel: React.FC<{
               disabled={loading || !disablePassword}
               className="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
             >
-              Disable 2FA
+              இரு-படி சரிபார்ப்பை நிறுத்து
             </button>
           </form>
         </div>
@@ -274,7 +275,7 @@ export const AccountSecurityPanel: React.FC<{
         <div className="rounded-xl border border-white/10 bg-[#070B16] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#F7F1E3]">
-              <MonitorSmartphone className="h-4 w-4 text-[#D4AF37]" /> Active Sessions ({sessions.length})
+              <MonitorSmartphone className="h-4 w-4 text-[#D4AF37]" /> செயலில் உள்ள அமர்வுகள் ({sessions.length})
             </div>
             <button
               type="button"
@@ -282,12 +283,12 @@ export const AccountSecurityPanel: React.FC<{
               onClick={handleLogoutAll}
               className="rounded-lg border border-rose-500/40 px-2.5 py-1 text-[11px] text-rose-300 hover:bg-rose-500/10"
             >
-              Log Out All Devices
+              அனைத்து சாதனங்களிலிருந்தும் வெளியேறு
             </button>
           </div>
           <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
             {sessions.length === 0 ? (
-              <div className="text-[11px] text-[#9E9585]">No active sessions returned.</div>
+              <div className="text-[11px] text-[#9E9585]">செயலில் உள்ள அமர்வுகள் இல்லை.</div>
             ) : (
               sessions.map((s) => (
                 <div
@@ -296,16 +297,16 @@ export const AccountSecurityPanel: React.FC<{
                 >
                   <div className="min-w-0">
                     <div className="truncate font-medium text-[#F7F1E3]">
-                      {s.deviceInfo || 'Web Session'}{' '}
+                      {s.deviceInfo || 'வலை அமர்வு'}{' '}
                       {s.isCurrent && (
                         <span className="ml-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">
-                          Current
+                          தற்போதையது
                         </span>
                       )}
                     </div>
                     <div className="text-[#9E9585] truncate">
-                      IP: {s.ipAddress || '—'} · Active:{' '}
-                      {s.lastActiveAt ? new Date(s.lastActiveAt).toLocaleString() : '—'}
+                      முகவரி: {s.ipAddress || '—'} · செயலில்:{' '}
+                      {s.lastActiveAt ? new Date(s.lastActiveAt).toLocaleString('ta-IN') : '—'}
                     </div>
                   </div>
                   <button
@@ -314,7 +315,7 @@ export const AccountSecurityPanel: React.FC<{
                     onClick={() => handleRevokeSession(s.id)}
                     className="shrink-0 rounded border border-rose-500/30 px-2 py-1 text-[10px] text-rose-300 hover:bg-rose-500/10"
                   >
-                    Revoke
+                    ரத்து செய்
                   </button>
                 </div>
               ))
@@ -383,11 +384,11 @@ export const EmployeeGovernancePanel: React.FC<{
       setInvName('');
       setMsg({
         type: 'ok',
-        text: `Invitation created for ${res.invitation?.email || invEmail} (${res.invitation?.roleName || invRole}).`,
+        text: `${res.invitation?.email || invEmail} (${toTamilRole(res.invitation?.roleName || invRole)}) அழைப்பு உருவாக்கப்பட்டது.`,
       });
       onRefresh();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to send invitation' });
+      setMsg({ type: 'err', text: e.message || 'அழைப்பை அனுப்ப முடியவில்லை' });
     } finally {
       setLoading(false);
     }
@@ -405,10 +406,10 @@ export const EmployeeGovernancePanel: React.FC<{
         method: 'PUT',
         body: JSON.stringify({ overrides }),
       });
-      setMsg({ type: 'ok', text: `Permission overrides updated for ${selectedUser.name}.` });
+      setMsg({ type: 'ok', text: `${selectedUser.name} அனுமதிகள் புதுப்பிக்கப்பட்டன.` });
       onRefresh();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to update permission overrides' });
+      setMsg({ type: 'err', text: e.message || 'அனுமதிகளைப் புதுப்பிக்க முடியவில்லை' });
     } finally {
       setLoading(false);
     }
@@ -417,7 +418,7 @@ export const EmployeeGovernancePanel: React.FC<{
   return (
     <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5 space-y-4">
       <div className="flex items-center gap-2 text-xs font-semibold text-[#D4AF37]">
-        <UserPlus className="h-4 w-4" /> Employee Invitations, Permission Overrides & Activity
+        <UserPlus className="h-4 w-4" /> பணியாளர் அழைப்புகள், அனுமதி மாற்றங்கள் மற்றும் செயல்பாடுகள்
       </div>
 
       {msg && (
@@ -437,7 +438,7 @@ export const EmployeeGovernancePanel: React.FC<{
         <input
           value={invName}
           onChange={(e) => setInvName(e.target.value)}
-          placeholder="Invitee Full Name"
+          placeholder="அழைக்கப்படுபவரின் முழுப் பெயர்"
           required
           className="rounded-lg border border-white/10 bg-[#070B16] px-3 py-2 text-xs text-white"
         />
@@ -445,7 +446,7 @@ export const EmployeeGovernancePanel: React.FC<{
           type="email"
           value={invEmail}
           onChange={(e) => setInvEmail(e.target.value)}
-          placeholder="Invitee Email"
+          placeholder="மின்னஞ்சல்"
           required
           className="rounded-lg border border-white/10 bg-[#070B16] px-3 py-2 text-xs text-white"
         />
@@ -456,7 +457,7 @@ export const EmployeeGovernancePanel: React.FC<{
         >
           {roles.map((r) => (
             <option key={r} value={r}>
-              {r}
+              {toTamilRole(r)}
             </option>
           ))}
         </select>
@@ -465,7 +466,7 @@ export const EmployeeGovernancePanel: React.FC<{
           disabled={loading}
           className="rounded-lg bg-[#D4AF37] px-3 py-2 text-xs font-semibold text-[#070B16] disabled:opacity-60"
         >
-          Send Employee Invitation
+          பணியாளர் அழைப்பு அனுப்பு
         </button>
       </form>
 
@@ -473,17 +474,17 @@ export const EmployeeGovernancePanel: React.FC<{
       <div className="pt-2 border-t border-white/10 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs text-[#C9C0AE]">
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[#D4AF37]" /> Select Employee to Manage Overrides & Activity:
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#D4AF37]" /> அனுமதி & செயல்பாடு காணப் பணியாளரைத் தேர்ந்தெடுக்கவும்:
           </div>
           <select
             value={selectedUserId}
             onChange={(e) => setSelectedUserId(e.target.value)}
             className="rounded-lg border border-white/10 bg-[#070B16] px-3 py-1.5 text-xs text-white min-w-[240px]"
           >
-            <option value="">-- Choose Employee --</option>
+            <option value="">-- பணியாளரைத் தேர்ந்தெடுக்கவும் --</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.name} ({u.role}) {u.isActive ? '' : '[Suspended]'}
+                {u.name} ({toTamilRole(u.role)}) {u.isActive ? '' : '[இடைநீக்கம்]'}
               </option>
             ))}
           </select>
@@ -494,7 +495,7 @@ export const EmployeeGovernancePanel: React.FC<{
             <div className="rounded-xl border border-white/10 bg-[#070B16] p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="text-xs font-semibold text-[#F7F1E3]">
-                  Permission Overrides — {selectedUser.name}
+                  அனுமதி மாற்றங்கள் — {selectedUser.name}
                 </div>
                 <button
                   type="button"
@@ -502,7 +503,7 @@ export const EmployeeGovernancePanel: React.FC<{
                   onClick={handleSaveOverrides}
                   className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-[#070B16] disabled:opacity-60"
                 >
-                  Save Overrides
+                  மாற்றங்களைச் சேமி
                 </button>
               </div>
               <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
@@ -529,9 +530,9 @@ export const EmployeeGovernancePanel: React.FC<{
                         }
                         className="rounded border border-white/10 bg-[#070B16] px-2 py-1 text-[11px] text-white"
                       >
-                        <option value="default">Role Default</option>
-                        <option value="grant">Force Grant</option>
-                        <option value="deny">Force Deny</option>
+                        <option value="default">பொறுப்பு இயல்புநிலை</option>
+                        <option value="grant">அனுமதி வழங்கு</option>
+                        <option value="deny">அனுமதி மறு</option>
                       </select>
                     </div>
                   );
@@ -541,11 +542,11 @@ export const EmployeeGovernancePanel: React.FC<{
 
             <div className="rounded-xl border border-white/10 bg-[#070B16] p-3.5 space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#F7F1E3]">
-                <History className="h-3.5 w-3.5 text-[#D4AF37]" /> Recent Employee Activity ({activityLogs.length})
+                <History className="h-3.5 w-3.5 text-[#D4AF37]" /> சமீபத்திய பணியாளர் செயல்பாடுகள் ({activityLogs.length})
               </div>
               <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1 text-[11px]">
                 {activityLogs.length === 0 ? (
-                  <div className="text-[#9E9585]">No activity logs recorded for this user.</div>
+                  <div className="text-[#9E9585]">இந்தப் பயனருக்குச் செயல்பாட்டுப் பதிவுகள் இல்லை.</div>
                 ) : (
                   activityLogs.map((log: any, idx: number) => (
                     <div
@@ -557,7 +558,7 @@ export const EmployeeGovernancePanel: React.FC<{
                         {log.resource && <span className="text-[#C9C0AE]"> · {log.resource}</span>}
                       </div>
                       <span className="shrink-0 text-[10px] text-[#9E9585]">
-                        {log.createdAt ? new Date(log.createdAt).toLocaleString() : '—'}
+                        {log.createdAt ? new Date(log.createdAt).toLocaleString('ta-IN') : '—'}
                       </span>
                     </div>
                   ))
@@ -590,7 +591,7 @@ export const EncryptedBackupPanel: React.FC<{
       setBackups(res.backups || []);
       if (typeof res.retentionCount === 'number') setRetentionCount(res.retentionCount);
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to load backups' });
+      setMsg({ type: 'err', text: e.message || 'காப்புப் பிரதிகளை ஏற்ற முடியவில்லை' });
     }
   }, []);
 
@@ -603,10 +604,10 @@ export const EncryptedBackupPanel: React.FC<{
     setMsg(null);
     try {
       const res = await apiRequest<any>('/admin/backups/encrypted', { method: 'POST' });
-      setMsg({ type: 'ok', text: `Encrypted backup created: ${res.backup?.fileName || 'snapshot'}` });
+      setMsg({ type: 'ok', text: `மறைகுறியாக்கப்பட்ட காப்புப் பிரதி உருவாக்கப்பட்டது: ${res.backup?.fileName || 'பதிவு'}` });
       await loadBackups();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Backup creation failed' });
+      setMsg({ type: 'err', text: e.message || 'காப்புப் பிரதி உருவாக்கம் தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -619,9 +620,9 @@ export const EncryptedBackupPanel: React.FC<{
       await downloadWithAuth('/admin/backups/encrypted/export', 'vakya_backup_export.enc.json', {
         method: 'POST',
       });
-      setMsg({ type: 'ok', text: 'Encrypted backup archive exported.' });
+      setMsg({ type: 'ok', text: 'மறைகுறியாக்கப்பட்ட காப்புப் பிரதி ஏற்றுமதி செய்யப்பட்டது.' });
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Encrypted export failed' });
+      setMsg({ type: 'err', text: e.message || 'ஏற்றுமதி தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -635,11 +636,11 @@ export const EncryptedBackupPanel: React.FC<{
       setMsg({
         type: res.verified ? 'ok' : 'err',
         text: res.verified
-          ? `Backup verified in isolated DB (${res.isolatedCustomerCount ?? 0} customers, SHA-256 ${String(res.checksumSha256 || '').slice(0, 12)}...).`
-          : 'Backup integrity verification failed.',
+          ? `காப்புப் பிரதி தனிமைப்படுத்தப்பட்ட தரவுத்தளத்தில் சரிபார்க்கப்பட்டது (${res.isolatedCustomerCount ?? 0} வாடிக்கையாளர்கள்).`
+          : 'காப்புப் பிரதி ஒருமைப்பாடு சரிபார்ப்பு தோல்வியடைந்தது.',
       });
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Verification failed' });
+      setMsg({ type: 'err', text: e.message || 'சரிபார்ப்பு தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -653,9 +654,9 @@ export const EncryptedBackupPanel: React.FC<{
         method: 'PUT',
         body: JSON.stringify({ retentionCount: Number(retentionCount) }),
       });
-      setMsg({ type: 'ok', text: `Retention policy updated to keep ${retentionCount} snapshots.` });
+      setMsg({ type: 'ok', text: `${retentionCount} காப்புப் பிரதிகள் வைத்திருக்கும்படி கொள்கை புதுப்பிக்கப்பட்டது.` });
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to update retention' });
+      setMsg({ type: 'err', text: e.message || 'கொள்கையைப் புதுப்பிக்க முடியவில்லை' });
     } finally {
       setLoading(false);
     }
@@ -669,13 +670,13 @@ export const EncryptedBackupPanel: React.FC<{
       const res = await apiRequest<any>(`/admin/backups/${restoreTargetId}/restore`, { method: 'POST' });
       setMsg({
         type: 'ok',
-        text: `Restore completed (${res.restoredCustomers ?? 0} customers restored). Pre-restore safety snapshot ID: ${res.preRestoreBackupId || 'saved'}.`,
+        text: `மீட்டெடுப்பு முடிந்தது (${res.restoredCustomers ?? 0} வாடிக்கையாளர்கள்). முந்தைய பாதுகாப்புப் பதிவு: ${res.preRestoreBackupId || 'சேமிக்கப்பட்டது'}.`,
       });
       setRestoreTargetId(null);
       setRestoreConfirmText('');
       await loadBackups();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Restore failed' });
+      setMsg({ type: 'err', text: e.message || 'மீட்டெடுப்பு தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -685,7 +686,7 @@ export const EncryptedBackupPanel: React.FC<{
     <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#D4AF37]">
-          <Database className="h-4 w-4" /> Encrypted Backup & Isolated Recovery Management
+          <Database className="h-4 w-4" /> மறைகுறியாக்கப்பட்ட காப்புப் பிரதி மற்றும் மீட்டெடுப்பு
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -694,7 +695,7 @@ export const EncryptedBackupPanel: React.FC<{
             onClick={handleCreateEncrypted}
             className="rounded-lg bg-[#D4AF37] px-3 py-1.5 text-xs font-semibold text-[#070B16] disabled:opacity-60"
           >
-            Create Encrypted Backup
+            மறைகுறியாக்கப்பட்ட காப்புப் பிரதி உருவாக்கு
           </button>
           {isOwner && (
             <button
@@ -703,7 +704,7 @@ export const EncryptedBackupPanel: React.FC<{
               onClick={handleExportEncrypted}
               className="rounded-lg border border-[#D4AF37]/40 px-3 py-1.5 text-xs text-[#D4AF37] hover:bg-[#D4AF37]/10 disabled:opacity-60"
             >
-              Export .enc.json
+              காப்புக் கோப்பை ஏற்றுமதி செய்
             </button>
           )}
         </div>
@@ -723,7 +724,7 @@ export const EncryptedBackupPanel: React.FC<{
 
       {isOwner && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#070B16] px-3 py-2 text-xs">
-          <span className="text-[#C9C0AE]">Snapshot Retention Count:</span>
+          <span className="text-[#C9C0AE]">காப்புப் பிரதி தக்கவைப்பு எண்ணிக்கை:</span>
           <input
             type="number"
             min={1}
@@ -738,7 +739,7 @@ export const EncryptedBackupPanel: React.FC<{
             onClick={handleSaveRetention}
             className="rounded border border-white/15 px-2.5 py-1 text-[11px] text-[#F7F1E3] hover:bg-white/5"
           >
-            Save Retention
+            தக்கவைப்பைச் சேமி
           </button>
         </div>
       )}
@@ -746,17 +747,17 @@ export const EncryptedBackupPanel: React.FC<{
       {restoreTargetId && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-rose-200">
-            <AlertTriangle className="h-4 w-4" /> Confirm Destructive Production Restore (OWNER Only)
+            <AlertTriangle className="h-4 w-4" /> தரவுத்தள மீட்டெடுப்பை உறுதிப்படுத்துக (உரிமையாளர் மட்டும்)
           </div>
           <p className="text-[11px] text-rose-100/90">
-            A pre-restore backup is automatically captured before overwriting records. Type{' '}
-            <span className="font-mono font-bold">RESTORE</span> to proceed.
+            தரவுகளை மாற்றும் முன் தானாகப் பாதுகாப்புக் காப்புப் பிரதி எடுக்கப்படும். தொடர{' '}
+            <span className="font-mono font-bold">RESTORE</span> எனத் தட்டச்சு செய்யவும்.
           </p>
           <div className="flex flex-wrap gap-2">
             <input
               value={restoreConfirmText}
               onChange={(e) => setRestoreConfirmText(e.target.value)}
-              placeholder="Type RESTORE to confirm"
+              placeholder="உறுதிப்படுத்த RESTORE என உள்ளிடவும்"
               className="rounded-lg border border-rose-400/40 bg-[#070B16] px-3 py-1.5 text-xs text-white"
             />
             <button
@@ -765,7 +766,7 @@ export const EncryptedBackupPanel: React.FC<{
               onClick={handleConfirmedRestore}
               className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
             >
-              Execute Restore
+              மீட்டெடுப்பை இயக்கு
             </button>
             <button
               type="button"
@@ -775,7 +776,7 @@ export const EncryptedBackupPanel: React.FC<{
               }}
               className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-[#C9C0AE]"
             >
-              Cancel
+              ரத்து செய்
             </button>
           </div>
         </div>
@@ -785,19 +786,19 @@ export const EncryptedBackupPanel: React.FC<{
         <table className="w-full text-left text-xs">
           <thead className="border-b border-white/10 text-[10px] uppercase text-[#9E9585]">
             <tr>
-              <th className="py-2">File</th>
-              <th>Trigger</th>
-              <th>Status</th>
-              <th>Size</th>
-              <th>Created</th>
-              <th className="text-right">Actions</th>
+              <th className="py-2">கோப்பு</th>
+              <th>முறை</th>
+              <th>நிலை</th>
+              <th>அளவு</th>
+              <th>உருவாக்கப்பட்டது</th>
+              <th className="text-right">செயல்கள்</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
             {backups.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-4 text-center text-[#9E9585]">
-                  No encrypted backups recorded yet.
+                  மறைகுறியாக்கப்பட்ட காப்புப் பிரதிகள் எதுவும் இல்லை.
                 </td>
               </tr>
             ) : (
@@ -806,17 +807,17 @@ export const EncryptedBackupPanel: React.FC<{
                   <td className="py-2.5 font-mono text-[11px] text-[#F7F1E3]">
                     {b.fileName}
                     {b.checksumSha256 && (
-                      <div className="text-[10px] text-[#9E9585]">SHA256: {String(b.checksumSha256).slice(0, 14)}...</div>
+                      <div className="text-[10px] text-[#9E9585]">சரிபார்ப்பு: {String(b.checksumSha256).slice(0, 14)}...</div>
                     )}
                   </td>
-                  <td className="text-[#C9C0AE]">{b.triggerType || 'MANUAL'}</td>
+                  <td className="text-[#C9C0AE]">{b.triggerType === 'SCHEDULED' ? 'திட்டமிடப்பட்டது' : 'கைமுறை'}</td>
                   <td>
                     <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-300">
                       {b.status}
                     </span>
                   </td>
-                  <td className="text-[#C9C0AE]">{b.sizeBytes ? `${(b.sizeBytes / 1024).toFixed(1)} KB` : '—'}</td>
-                  <td className="text-[#9E9585]">{b.createdAt ? new Date(b.createdAt).toLocaleString() : '—'}</td>
+                  <td className="text-[#C9C0AE]">{b.sizeBytes ? `${(b.sizeBytes / 1024).toFixed(1)} கி.பை.` : '—'}</td>
+                  <td className="text-[#9E9585]">{b.createdAt ? new Date(b.createdAt).toLocaleString('ta-IN') : '—'}</td>
                   <td className="text-right space-x-1.5 whitespace-nowrap">
                     <button
                       type="button"
@@ -824,7 +825,7 @@ export const EncryptedBackupPanel: React.FC<{
                       onClick={() => handleVerify(b.id)}
                       className="inline-flex items-center gap-1 rounded border border-emerald-500/30 px-2 py-1 text-[10px] text-emerald-300 hover:bg-emerald-500/10"
                     >
-                      <CheckCircle2 className="h-3 w-3" /> Verify
+                      <CheckCircle2 className="h-3 w-3" /> சரிபார்
                     </button>
                     {isOwner && (
                       <>
@@ -834,7 +835,7 @@ export const EncryptedBackupPanel: React.FC<{
                           onClick={() => downloadWithAuth(`/admin/backups/${b.id}/download`, b.fileName)}
                           className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[10px] text-[#C9C0AE] hover:text-white"
                         >
-                          <Download className="h-3 w-3" /> Download
+                          <Download className="h-3 w-3" /> பதிவிறக்கு
                         </button>
                         <button
                           type="button"
@@ -845,7 +846,7 @@ export const EncryptedBackupPanel: React.FC<{
                           }}
                           className="inline-flex items-center gap-1 rounded border border-rose-500/30 px-2 py-1 text-[10px] text-rose-300 hover:bg-rose-500/10"
                         >
-                          <RotateCcw className="h-3 w-3" /> Restore
+                          <RotateCcw className="h-3 w-3" /> மீட்டெடு
                         </button>
                       </>
                     )}
@@ -878,7 +879,7 @@ export const LicenseManagementPanel: React.FC = () => {
       const res = await apiRequest<any>('/admin/licenses');
       setLicenses(res.licenses || []);
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to load licenses' });
+      setMsg({ type: 'err', text: e.message || 'உரிமங்களை ஏற்ற முடியவில்லை' });
     }
   }, []);
 
@@ -904,10 +905,10 @@ export const LicenseManagementPanel: React.FC = () => {
       });
       setIssuedKey(res.licenseKey || null);
       setNotes('');
-      setMsg({ type: 'ok', text: `License issued (${planType}).` });
+      setMsg({ type: 'ok', text: `உரிமம் வழங்கப்பட்டது.` });
       await loadLicenses();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'License issuance failed' });
+      setMsg({ type: 'err', text: e.message || 'உரிமம் வழங்குதல் தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -920,10 +921,10 @@ export const LicenseManagementPanel: React.FC = () => {
         method: 'POST',
         body: JSON.stringify({ additionalDays: 30 }),
       });
-      setMsg({ type: 'ok', text: 'License renewed by 30 days.' });
+      setMsg({ type: 'ok', text: 'உரிமம் 30 நாட்களுக்குப் புதுப்பிக்கப்பட்டது.' });
       await loadLicenses();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Renewal failed' });
+      setMsg({ type: 'err', text: e.message || 'புதுப்பித்தல் தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -933,10 +934,10 @@ export const LicenseManagementPanel: React.FC = () => {
     setLoading(true);
     try {
       await apiRequest<any>(`/admin/licenses/${id}/revoke`, { method: 'POST' });
-      setMsg({ type: 'ok', text: 'License revoked.' });
+      setMsg({ type: 'ok', text: 'உரிமம் ரத்து செய்யப்பட்டது.' });
       await loadLicenses();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Revocation failed' });
+      setMsg({ type: 'err', text: e.message || 'ரத்து செய்தல் தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -945,7 +946,7 @@ export const LicenseManagementPanel: React.FC = () => {
   return (
     <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5 space-y-4">
       <div className="flex items-center gap-2 text-xs font-semibold text-[#D4AF37]">
-        <Award className="h-4 w-4" /> Licensing & Device Activation Control (OWNER)
+        <Award className="h-4 w-4" /> உரிமம் மற்றும் சாதனக் கட்டுப்பாடு (உரிமையாளர்)
       </div>
 
       {msg && (
@@ -962,7 +963,7 @@ export const LicenseManagementPanel: React.FC = () => {
 
       {issuedKey && (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
-          <div className="text-amber-200 font-semibold">New License Key (shown once):</div>
+          <div className="text-amber-200 font-semibold">புதிய உரிமச் சாவி (ஒருமுறை மட்டுமே காட்டப்படும்):</div>
           <div className="font-mono text-[#F7F1E3] mt-1 select-all">{issuedKey}</div>
         </div>
       )}
@@ -973,9 +974,9 @@ export const LicenseManagementPanel: React.FC = () => {
           onChange={(e) => setPlanType(e.target.value as any)}
           className="rounded-lg border border-white/10 bg-[#070B16] px-3 py-2 text-xs text-white"
         >
-          <option value="TRIAL">TRIAL</option>
-          <option value="MONTHLY">MONTHLY</option>
-          <option value="YEARLY">YEARLY</option>
+          <option value="TRIAL">சோதனை</option>
+          <option value="MONTHLY">மாதாந்திரம்</option>
+          <option value="YEARLY">ஆண்டு</option>
         </select>
         <input
           type="number"
@@ -983,7 +984,7 @@ export const LicenseManagementPanel: React.FC = () => {
           max={50}
           value={maxDevices}
           onChange={(e) => setMaxDevices(Number(e.target.value))}
-          placeholder="Max Devices"
+          placeholder="அதிகபட்ச சாதனங்கள்"
           className="rounded-lg border border-white/10 bg-[#070B16] px-3 py-2 text-xs text-white"
         />
         <input
@@ -992,13 +993,13 @@ export const LicenseManagementPanel: React.FC = () => {
           max={90}
           value={offlineGraceDays}
           onChange={(e) => setOfflineGraceDays(Number(e.target.value))}
-          placeholder="Offline Grace Days"
+          placeholder="இணையமில்லாச் சலுகை நாட்கள்"
           className="rounded-lg border border-white/10 bg-[#070B16] px-3 py-2 text-xs text-white"
         />
         <input
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Notes (optional)"
+          placeholder="குறிப்புகள் (விருப்பம்)"
           className="rounded-lg border border-white/10 bg-[#070B16] px-3 py-2 text-xs text-white"
         />
         <button
@@ -1006,7 +1007,7 @@ export const LicenseManagementPanel: React.FC = () => {
           disabled={loading}
           className="rounded-lg bg-[#D4AF37] px-3 py-2 text-xs font-semibold text-[#070B16] disabled:opacity-60"
         >
-          Issue License
+          உரிமம் வழங்கு
         </button>
       </form>
 
@@ -1014,26 +1015,26 @@ export const LicenseManagementPanel: React.FC = () => {
         <table className="w-full text-left text-xs">
           <thead className="border-b border-white/10 text-[10px] uppercase text-[#9E9585]">
             <tr>
-              <th className="py-2">Key Prefix</th>
-              <th>Plan</th>
-              <th>Status</th>
-              <th>Devices</th>
-              <th>Expires</th>
-              <th className="text-right">Actions</th>
+              <th className="py-2">சாவி முன்னொட்டு</th>
+              <th>திட்டம்</th>
+              <th>நிலை</th>
+              <th>சாதனங்கள்</th>
+              <th>காலாவதி</th>
+              <th className="text-right">செயல்கள்</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
             {licenses.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-4 text-center text-[#9E9585]">
-                  No licenses issued yet.
+                  இதுவரை உரிமங்கள் எதுவும் வழங்கப்படவில்லை.
                 </td>
               </tr>
             ) : (
               licenses.map((lic) => (
                 <tr key={lic.id}>
                   <td className="py-2 font-mono text-[#F7F1E3]">{lic.keyPrefix || lic.id.slice(0, 8)}</td>
-                  <td className="text-[#C9C0AE]">{lic.planType}</td>
+                  <td className="text-[#C9C0AE]">{lic.planType === 'TRIAL' ? 'சோதனை' : lic.planType === 'MONTHLY' ? 'மாதாந்திரம்' : 'ஆண்டு'}</td>
                   <td>
                     <span
                       className={`rounded px-1.5 py-0.5 text-[10px] ${
@@ -1042,14 +1043,14 @@ export const LicenseManagementPanel: React.FC = () => {
                           : 'bg-rose-500/15 text-rose-300'
                       }`}
                     >
-                      {lic.status}
+                      {lic.status === 'ACTIVE' ? 'செயலில்' : lic.status === 'REVOKED' ? 'ரத்து' : lic.status}
                     </span>
                   </td>
                   <td className="text-[#C9C0AE]">
                     {Array.isArray(lic.activations) ? lic.activations.length : 0} / {lic.maxDevices}
                   </td>
                   <td className="text-[#9E9585]">
-                    {lic.expiresAt ? new Date(lic.expiresAt).toLocaleDateString() : '—'}
+                    {lic.expiresAt ? new Date(lic.expiresAt).toLocaleDateString('ta-IN') : '—'}
                   </td>
                   <td className="text-right space-x-1.5 whitespace-nowrap">
                     <button
@@ -1058,7 +1059,7 @@ export const LicenseManagementPanel: React.FC = () => {
                       onClick={() => handleRenew(lic.id)}
                       className="rounded border border-emerald-500/30 px-2 py-1 text-[10px] text-emerald-300 hover:bg-emerald-500/10"
                     >
-                      +30d Renew
+                      +30 நாட்கள் நீட்டி
                     </button>
                     <button
                       type="button"
@@ -1066,7 +1067,7 @@ export const LicenseManagementPanel: React.FC = () => {
                       onClick={() => handleRevoke(lic.id)}
                       className="rounded border border-rose-500/30 px-2 py-1 text-[10px] text-rose-300 hover:bg-rose-500/10 disabled:opacity-40"
                     >
-                      Revoke
+                      ரத்து செய்
                     </button>
                   </td>
                 </tr>
@@ -1088,6 +1089,13 @@ const STORAGE_BUCKETS = [
   'profile-images',
   'encrypted-backups',
 ] as const;
+
+const BUCKET_LABELS: Record<string, string> = {
+  'astro-pdf-reports': 'சாதக அறிக்கைகள் (தனிப்பட்டது)',
+  'customer-documents': 'வாடிக்கையாளர் ஆவணங்கள் (தனிப்பட்டது)',
+  'profile-images': 'சுயவிவரப் படங்கள் (தனிப்பட்டது)',
+  'encrypted-backups': 'மறைகுறியாக்கப்பட்ட காப்புப் பிரதிகள் (தனிப்பட்டது)',
+};
 
 export const SupabaseStoragePanel: React.FC<{
   isOwner: boolean;
@@ -1123,7 +1131,7 @@ export const SupabaseStoragePanel: React.FC<{
       const res = await apiRequest<any>(`/storage/supabase/metadata?${params.toString()}`);
       setItems(res.items || []);
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to list storage objects' });
+      setMsg({ type: 'err', text: e.message || 'சேமிப்பகக் கோப்புகளைப் பட்டியலிட முடியவில்லை' });
     } finally {
       setLoading(false);
     }
@@ -1142,10 +1150,10 @@ export const SupabaseStoragePanel: React.FC<{
     setMsg(null);
     try {
       await apiRequest<any>('/storage/supabase/buckets/ensure', { method: 'POST' });
-      setMsg({ type: 'ok', text: 'All 4 private Supabase buckets verified/created.' });
+      setMsg({ type: 'ok', text: '4 தனிப்பட்ட மேகக்கணி சேமிப்பகப் பெட்டகங்களும் சரிபார்க்கப்பட்டன.' });
       await loadStatus();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Bucket ensure failed' });
+      setMsg({ type: 'err', text: e.message || 'பெட்டகச் சரிபார்ப்பு தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -1164,7 +1172,7 @@ export const SupabaseStoragePanel: React.FC<{
           const idx = result.indexOf(',');
           resolve(idx >= 0 ? result.slice(idx + 1) : result);
         };
-        reader.onerror = () => reject(new Error('Failed to read file'));
+        reader.onerror = () => reject(new Error('கோப்பைப் படிக்க முடியவில்லை'));
         reader.readAsDataURL(selectedFile);
       });
 
@@ -1179,10 +1187,10 @@ export const SupabaseStoragePanel: React.FC<{
         }),
       });
       setSelectedFile(null);
-      setMsg({ type: 'ok', text: `Uploaded securely to ${res.bucket}/${res.objectPath}` });
+      setMsg({ type: 'ok', text: `பாதுகாப்பாகப் பதிவேற்றப்பட்டது: ${res.objectPath}` });
       await loadMetadata();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Upload failed' });
+      setMsg({ type: 'err', text: e.message || 'பதிவேற்றம் தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -1203,7 +1211,7 @@ export const SupabaseStoragePanel: React.FC<{
       });
       setSignedPreview({ url: res.signedUrl, expiresInSeconds: res.expiresInSeconds || 60 });
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Failed to generate signed URL' });
+      setMsg({ type: 'err', text: e.message || 'தற்காலிக இணைப்பு உருவாக்க முடியவில்லை' });
     } finally {
       setLoading(false);
     }
@@ -1217,7 +1225,7 @@ export const SupabaseStoragePanel: React.FC<{
       if (customerId) params.set('customerId', customerId);
       await downloadWithAuth(`/storage/supabase/download?${params.toString()}`, name);
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Authorized download failed' });
+      setMsg({ type: 'err', text: e.message || 'பதிவிறக்கம் தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -1235,10 +1243,10 @@ export const SupabaseStoragePanel: React.FC<{
           objectPath,
         }),
       });
-      setMsg({ type: 'ok', text: `Deleted ${objectPath}` });
+      setMsg({ type: 'ok', text: `நீக்கப்பட்டது: ${objectPath}` });
       await loadMetadata();
     } catch (e: any) {
-      setMsg({ type: 'err', text: e.message || 'Delete failed' });
+      setMsg({ type: 'err', text: e.message || 'நீக்கம் தோல்வியடைந்தது' });
     } finally {
       setLoading(false);
     }
@@ -1248,14 +1256,14 @@ export const SupabaseStoragePanel: React.FC<{
     <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#D4AF37]">
-          <HardDrive className="h-4 w-4" /> Supabase Private Storage Vault
+          <HardDrive className="h-4 w-4" /> தனிப்பட்ட மேகக்கணி சேமிப்பகம்
           {status && (
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] ${
                 status.configured ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'
               }`}
             >
-              {status.configured ? 'Connected (Private)' : 'Not Configured'}
+              {status.configured ? 'இணைக்கப்பட்டது (தனிப்பட்டது)' : 'கட்டமைக்கப்படவில்லை'}
             </span>
           )}
         </div>
@@ -1266,7 +1274,7 @@ export const SupabaseStoragePanel: React.FC<{
             onClick={handleEnsureBuckets}
             className="rounded-lg border border-[#D4AF37]/40 px-3 py-1.5 text-xs text-[#D4AF37] hover:bg-[#D4AF37]/10"
           >
-            Ensure 4 Private Buckets
+            4 தனிப்பட்ட பெட்டகங்களைச் சரிபார்
           </button>
         )}
       </div>
@@ -1295,7 +1303,7 @@ export const SupabaseStoragePanel: React.FC<{
         >
           {visibleBuckets.map((b) => (
             <option key={b} value={b}>
-              {b}
+              {BUCKET_LABELS[b] || b}
             </option>
           ))}
         </select>
@@ -1305,7 +1313,7 @@ export const SupabaseStoragePanel: React.FC<{
           onChange={(e) => setCustomerId(e.target.value)}
           className="rounded-lg border border-white/10 bg-[#070B16] px-3 py-2 text-xs text-white"
         >
-          <option value="">All / Shared Prefix</option>
+          <option value="">அனைத்து / பொதுப் பதிவுகள்</option>
           {customers.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name} {c.phone ? `(${c.phone})` : ''}
@@ -1324,14 +1332,14 @@ export const SupabaseStoragePanel: React.FC<{
           disabled={loading || !selectedFile}
           className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-3 py-2 text-xs font-semibold text-[#070B16] disabled:opacity-50"
         >
-          <Upload className="h-3.5 w-3.5" /> Upload to Private Bucket
+          <Upload className="h-3.5 w-3.5" /> தனிப்பட்ட பெட்டகத்தில் பதிவேற்று
         </button>
       </form>
 
       {signedPreview && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs space-y-1">
           <div className="font-semibold text-emerald-200">
-            Short-Lived Signed URL (expires in {signedPreview.expiresInSeconds}s):
+            தற்காலிகப் பாதுகாப்பு இணைப்பு ({signedPreview.expiresInSeconds} வினாடிகளில் காலாவதியாகும்):
           </div>
           <a
             href={signedPreview.url}
@@ -1348,18 +1356,17 @@ export const SupabaseStoragePanel: React.FC<{
         <table className="w-full text-left text-xs">
           <thead className="border-b border-white/10 text-[10px] uppercase text-[#9E9585]">
             <tr>
-              <th className="py-2">Object Path</th>
-              <th>Type / Size</th>
-              <th>Updated</th>
-              <th className="text-right">Actions</th>
+              <th className="py-2">கோப்புப் பாதை</th>
+              <th>வகை / அளவு</th>
+              <th>புதுப்பிக்கப்பட்டது</th>
+              <th className="text-right">செயல்கள்</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
             {items.length === 0 ? (
               <tr>
                 <td colSpan={4} className="py-4 text-center text-[#9E9585]">
-                  No objects found in {bucket}
-                  {customerId ? ' for this customer' : ''}.
+                  இந்தப் பெட்டகத்தில் கோப்புகள் எதுவும் இல்லை.
                 </td>
               </tr>
             ) : (
@@ -1373,11 +1380,11 @@ export const SupabaseStoragePanel: React.FC<{
                     <td className="py-2 font-mono text-[11px] text-[#F7F1E3] break-all">{objectPath}</td>
                     <td className="text-[#C9C0AE]">
                       {mimeType}
-                      {sizeBytes ? ` · ${(sizeBytes / 1024).toFixed(1)} KB` : ''}
+                      {sizeBytes ? ` · ${(sizeBytes / 1024).toFixed(1)} கி.பை.` : ''}
                     </td>
                     <td className="text-[#9E9585]">
                       {item.updatedAt || item.updated_at
-                        ? new Date(item.updatedAt || item.updated_at).toLocaleString()
+                        ? new Date(item.updatedAt || item.updated_at).toLocaleString('ta-IN')
                         : '—'}
                     </td>
                     <td className="text-right space-x-1.5 whitespace-nowrap">
@@ -1387,7 +1394,7 @@ export const SupabaseStoragePanel: React.FC<{
                         onClick={() => handleSignedUrl(objectPath)}
                         className="inline-flex items-center gap-1 rounded border border-[#D4AF37]/30 px-2 py-1 text-[10px] text-[#D4AF37] hover:bg-[#D4AF37]/10"
                       >
-                        <Link2 className="h-3 w-3" /> 60s URL
+                        <Link2 className="h-3 w-3" /> 60வி இணைப்பு
                       </button>
                       <button
                         type="button"
@@ -1395,7 +1402,7 @@ export const SupabaseStoragePanel: React.FC<{
                         onClick={() => handleDownload(objectPath, displayName)}
                         className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[10px] text-[#C9C0AE] hover:text-white"
                       >
-                        <Download className="h-3 w-3" /> Download
+                        <Download className="h-3 w-3" /> பதிவிறக்கு
                       </button>
                       <button
                         type="button"
@@ -1403,7 +1410,7 @@ export const SupabaseStoragePanel: React.FC<{
                         onClick={() => handleDelete(objectPath)}
                         className="inline-flex items-center gap-1 rounded border border-rose-500/30 px-2 py-1 text-[10px] text-rose-300 hover:bg-rose-500/10"
                       >
-                        <Trash2 className="h-3 w-3" /> Delete
+                        <Trash2 className="h-3 w-3" /> நீக்கு
                       </button>
                     </td>
                   </tr>

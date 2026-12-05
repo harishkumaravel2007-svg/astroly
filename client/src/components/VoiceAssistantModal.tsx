@@ -47,88 +47,89 @@ export const VoiceAssistantModal: React.FC<VoiceModalProps> = ({
     const cmd = raw.trim().toLowerCase();
     if (!cmd) return;
 
-    if (cmd.includes('jathagam') || cmd.includes('horoscope') && !cmd.includes('pdf')) {
-      if (cmd.includes('generate') || cmd.includes('create')) {
+    if (cmd.includes('ஜாதகம்') || cmd.includes('jathagam') || (cmd.includes('horoscope') && !cmd.includes('pdf'))) {
+      if (cmd.includes('உருவாக்கு') || cmd.includes('கணி') || cmd.includes('generate') || cmd.includes('create')) {
         onNavigate('jathagam');
         onTriggerAction('generate-jathagam');
-        const msg = 'Opening Jathagam and generating horoscope.';
+        const msg = 'ஜாதகம் பக்கம் திறக்கப்பட்டுக் கணிக்கப்படுகிறது.';
         setFeedback(msg);
         speakResponse(msg);
         return;
       }
       onNavigate('jathagam');
-      const msg = lang === 'ta-IN' ? 'ஜாதகம் பக்கம் திறக்கப்படுகிறது.' : 'Opening Jathagam module.';
+      const msg = 'ஜாதகம் பக்கம் திறக்கப்படுகிறது.';
       setFeedback(msg);
       speakResponse(msg);
       return;
     }
 
-    if (cmd.includes('marriage') || cmd.includes('porutham') || cmd.includes('thirumana')) {
+    if (cmd.includes('திருமண') || cmd.includes('பொருத்தம்') || cmd.includes('marriage') || cmd.includes('porutham')) {
       onNavigate('marriage');
-      const msg = lang === 'ta-IN' ? 'திருமணப் பொருத்தம் திறக்கப்படுகிறது.' : 'Opening Marriage Matching module.';
+      const msg = 'திருமணப் பொருத்தம் திறக்கப்படுகிறது.';
       setFeedback(msg);
       speakResponse(msg);
       return;
     }
 
-    if (cmd.includes('panchangam') || cmd.includes('பஞ்சாங்கம்')) {
+    if (cmd.includes('பஞ்சாங்கம்') || cmd.includes('panchangam')) {
       onNavigate('panchangam');
-      const msg = lang === 'ta-IN' ? 'இன்றைய வாக்கிய பஞ்சாங்கம் காட்டப்படுகிறது.' : 'Showing Today Vakya Panchangam.';
+      const msg = 'இன்றைய வாக்கிய பஞ்சாங்கம் காட்டப்படுகிறது.';
       setFeedback(msg);
       speakResponse(msg);
       return;
     }
 
-    if (cmd.includes('customer') || cmd.includes('வாடிக்கையாளர்')) {
+    if (cmd.includes('வாடிக்கையாளர்') || cmd.includes('customer')) {
       onNavigate('customers');
-      setFeedback('Opening Customer Records.');
-      speakResponse('Opening Customer Records.');
+      const msg = 'வாடிக்கையாளர் பதிவுகள் திறக்கப்படுகின்றன.';
+      setFeedback(msg);
+      speakResponse(msg);
       return;
     }
 
-    if (cmd.includes('pdf') || cmd.includes('download')) {
+    if (cmd.includes('ஆவணம்') || cmd.includes('பதிவிறக்கு') || cmd.includes('pdf') || cmd.includes('download')) {
       setPendingConfirm({
-        label: 'Confirm generating and downloading the PDF report?',
+        label: 'ஆவணத்தை உருவாக்கிப் பதிவிறக்கவா?',
         action: () => {
           onTriggerAction('generate-pdf');
-          setFeedback('Generating PDF report...');
-          speakResponse('Generating PDF report.');
+          setFeedback('ஆவணம் உருவாக்கப்படுகிறது...');
+          speakResponse('ஆவணம் உருவாக்கப்படுகிறது.');
           setPendingConfirm(null);
         },
       });
       return;
     }
 
-    if (cmd.includes('print')) {
+    if (cmd.includes('அச்சிடு') || cmd.includes('print')) {
       setPendingConfirm({
-        label: 'Confirm printing this astrology report? (Contains customer details)',
+        label: 'இந்த ஜோதிட அறிக்கையை அச்சிட உறுதிப்படுத்துகிறீர்களா? (வாடிக்கையாளர் விவரங்கள் உள்ளன)',
         action: () => {
           onTriggerAction('print-report');
-          setFeedback('Opening print dialog...');
+          setFeedback('அச்சுத் திரை திறக்கப்படுகிறது...');
           setPendingConfirm(null);
         },
       });
       return;
     }
 
-    if (cmd.startsWith('search ')) {
-      const query = raw.slice(7).trim();
+    if (cmd.startsWith('தேடு ') || cmd.startsWith('search ')) {
+      const query = raw.replace(/^(தேடு|search)\s+/i, '').trim();
       onSearch(query);
-      setFeedback(`Searching for "${query}"`);
+      setFeedback(`"${query}" தேடப்படுகிறது`);
       return;
     }
 
-    setFeedback(`Command received: "${raw}". Try "Open Jathagam", "Marriage matching open pannu", "Indraya Panchangam kaatu", "Generate horoscope PDF", or "Print this report".`);
+    setFeedback(`கட்டளை பெறப்பட்டது: "${raw}". "ஜாதகம் திற", "திருமணப் பொருத்தம்", "இன்றைய பஞ்சாங்கம் காட்டு" அல்லது "அச்சிடு" என முயற்சிக்கவும்.`);
   };
 
   const startListening = () => {
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRec) {
-      setFeedback('Browser speech recognition is unavailable here. Please use the text command input below.');
+      setFeedback('உலாவியில் குரல் அங்கீகாரம் இல்லை. கீழே உள்ள உரைப் பெட்டியில் கட்டளையைத் தட்டச்சு செய்யவும்.');
       return;
     }
     const recognition = new SpeechRec();
-    recognition.lang = lang;
+    recognition.lang = 'ta-IN';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
@@ -141,7 +142,7 @@ export const VoiceAssistantModal: React.FC<VoiceModalProps> = ({
     };
     recognition.onerror = () => {
       setListening(false);
-      setFeedback('Microphone permission denied or unavailable. Use text fallback below.');
+      setFeedback('ஒலிவாங்கி அனுமதி மறுக்கப்பட்டது அல்லது கிடைக்கவில்லை. கீழே தட்டச்சு செய்யவும்.');
     };
     recognition.onend = () => setListening(false);
     recognition.start();
@@ -164,22 +165,9 @@ export const VoiceAssistantModal: React.FC<VoiceModalProps> = ({
 
         <div className="mt-4 flex items-center justify-between">
           <div className="flex gap-2">
-            <button
-              onClick={() => setLang('en-IN')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
-                lang === 'en-IN' ? 'bg-[#D4AF37] text-[#070B16]' : 'bg-[#121B31] text-[#C9C0AE]'
-              }`}
-            >
-              English (India)
-            </button>
-            <button
-              onClick={() => setLang('ta-IN')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
-                lang === 'ta-IN' ? 'bg-[#D4AF37] text-[#070B16]' : 'bg-[#121B31] text-[#C9C0AE]'
-              }`}
-            >
-              தமிழ் (Tamil)
-            </button>
+            <span className="rounded-lg bg-[#D4AF37] px-3 py-1.5 text-xs font-medium text-[#070B16]">
+              தமிழ்
+            </span>
           </div>
 
           <button

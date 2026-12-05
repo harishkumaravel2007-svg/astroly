@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { JathagamData } from '../types/astro';
+import { toTamilDignity, toTamilPlanet } from '../i18n/tamilLabels';
 import { X } from 'lucide-react';
 
 const RASI_NAMES = [
@@ -18,16 +19,16 @@ const RASI_NAMES = [
 ];
 
 const PLANET_SHORT: Record<string, string> = {
-  Sun: 'Su (சூ)',
-  Moon: 'Mo (சந்)',
-  Mars: 'Ma (செ)',
-  Mercury: 'Me (பு)',
-  Jupiter: 'Ju (கு)',
-  Venus: 'Ve (சு)',
-  Saturn: 'Sa (சனி)',
-  Rahu: 'Ra (ரா)',
-  Ketu: 'Ke (கே)',
-  Lagna: 'Lag (ல)',
+  Sun: 'சூ',
+  Moon: 'சந்',
+  Mars: 'செ',
+  Mercury: 'பு',
+  Jupiter: 'கு',
+  Venus: 'சு',
+  Saturn: 'சனி',
+  Rahu: 'ரா',
+  Ketu: 'கே',
+  Lagna: 'ல',
 };
 
 // 4x4 grid positions for South Indian Chart
@@ -62,7 +63,7 @@ export const SouthIndianChart: React.FC<Props> = ({ title, subtitle, entries, la
           <h3 className="font-serif-luxury text-sm font-semibold tracking-wider text-[#D4AF37]">{title}</h3>
           {subtitle && <p className="text-xs text-[#C9C0AE]">{subtitle}</p>}
         </div>
-        <span className="text-[11px] text-[#C9C0AE]/70">Click sign or planet</span>
+        <span className="text-[11px] text-[#C9C0AE]/70">இராசி அல்லது கோளைத் தேர்ந்தெடுக்கவும்</span>
       </div>
 
       <div className="relative mx-auto grid aspect-square max-w-[360px] grid-cols-4 grid-rows-4 border border-[#D4AF37]/50 bg-[#070B16]">
@@ -115,7 +116,7 @@ export const SouthIndianChart: React.FC<Props> = ({ title, subtitle, entries, la
         {/* Center label overlay */}
         <div className="pointer-events-none absolute inset-[25%] flex flex-col items-center justify-center border border-[#D4AF37]/30 bg-[#0B1222]/95 p-2 text-center">
           <span className="font-serif-luxury text-xs font-bold tracking-wider text-[#D4AF37]">{title}</span>
-          <span className="mt-1 text-[10px] text-[#C9C0AE]">VAKYA ASTRO</span>
+          <span className="mt-1 text-[10px] text-[#C9C0AE]">வாக்கிய ஆஸ்ட்ரோ</span>
         </div>
       </div>
 
@@ -125,10 +126,10 @@ export const SouthIndianChart: React.FC<Props> = ({ title, subtitle, entries, la
           <div className="mb-1 flex items-center justify-between">
             <span className="font-semibold text-[#D4AF37]">
               {selectedPlanetInfo
-                ? `${selectedPlanetInfo.planet} in ${selectedPlanetInfo.signName} (House ${selectedPlanetInfo.houseNumber})`
+                ? `${toTamilPlanet(selectedPlanetInfo.planet)} • ${RASI_NAMES[selectedPlanetInfo.signIndex]?.ta || selectedPlanetInfo.signName} (பாவம் ${selectedPlanetInfo.houseNumber})`
                 : selectedHouseInfo
-                ? `House ${selectedHouseInfo.houseNumber} • ${selectedHouseInfo.signName} (${selectedHouseInfo.signTamil})`
-                : RASI_NAMES[selectedSign!]?.en}
+                ? `பாவம் ${selectedHouseInfo.houseNumber} • ${selectedHouseInfo.signTamil}`
+                : RASI_NAMES[selectedSign!]?.ta}
             </span>
             <button
               type="button"
@@ -144,15 +145,15 @@ export const SouthIndianChart: React.FC<Props> = ({ title, subtitle, entries, la
           {selectedPlanetInfo ? (
             <div className="space-y-1 text-[#EAE2D0]">
               <p>
-                Degree: {selectedPlanetInfo.degreeFormatted} • Nakshatra: {selectedPlanetInfo.nakshatra} (Pada{' '}
+                பாகை: {selectedPlanetInfo.degreeFormatted} • நட்சத்திரம்: {selectedPlanetInfo.nakshatra} (பாதம்{' '}
                 {selectedPlanetInfo.pada})
               </p>
               <p>
-                Dignity: <strong>{selectedPlanetInfo.dignity}</strong> • Shadbala: {selectedPlanetInfo.shadbalaRupas}{' '}
-                Rupas {selectedPlanetInfo.isRetrograde ? '• Retrograde (வக்ரம்)' : ''}
-                {selectedPlanetInfo.isCombust ? '• Combust (அஸ்தங்கம்)' : ''}
+                நிலை: <strong>{toTamilDignity(selectedPlanetInfo.dignity)}</strong> • ஷட்பலம்:{' '}
+                {selectedPlanetInfo.shadbalaRupas} ரூபம் {selectedPlanetInfo.isRetrograde ? '• வக்ரம்' : ''}
+                {selectedPlanetInfo.isCombust ? '• அஸ்தங்கம்' : ''}
               </p>
-              <p>Aspects Houses: {selectedPlanetInfo.aspectsHouses.map((h) => `H${h}`).join(', ')}</p>
+              <p>பார்வை வீடுகள்: {selectedPlanetInfo.aspectsHouses.map((h) => `பாவம் ${h}`).join(', ')}</p>
             </div>
           ) : (
             selectedHouseInfo && <p className="text-[#EAE2D0]">{selectedHouseInfo.analysis}</p>

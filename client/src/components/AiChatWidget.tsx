@@ -94,7 +94,7 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
         },
       ]);
     } catch (err: any) {
-      setMessages((prev) => [...prev, { role: 'assistant', text: `Error: ${err.message}` }]);
+      setMessages((prev) => [...prev, { role: 'assistant', text: `பிழை: ${err.message}` }]);
     } finally {
       setLoading(false);
     }
@@ -104,7 +104,7 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text.replace(/\*\*/g, ''));
-      u.lang = /[\u0B80-\u0BFF]/.test(text) ? 'ta-IN' : 'en-IN';
+      u.lang = 'ta-IN';
       window.speechSynthesis.speak(u);
     }
   };
@@ -116,7 +116,7 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
         ...prev,
         {
           role: 'assistant',
-          text: 'Browser SpeechRecognition is not supported in this browser. Please type your question.',
+          text: 'உலாவியில் குரல் உள்ளீடு ஆதரிக்கப்படவில்லை. உங்கள் கேள்வியைத் தட்டச்சு செய்யவும்.',
           providerUsed: 'LOCAL_DETERMINISTIC',
           isLiveAi: false,
         },
@@ -124,7 +124,7 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
       return;
     }
     const rec = new SpeechRec();
-    rec.lang = language === 'ta' ? 'ta-IN' : 'en-IN';
+    rec.lang = 'ta-IN';
     rec.onresult = (e: any) => {
       const t = e.results[0][0].transcript;
       setInput(t);
@@ -183,9 +183,7 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
                 </button>
                 {m.providerUsed && (
                   <span className="text-[10px] text-[#C9C0AE]/80">
-                    {m.isLiveAi ? 'Live AI' : 'Fallback'}: {m.providerUsed}
-                    {m.modelUsed ? ` (${m.modelUsed})` : ''}
-                    {m.fallbackReason ? ` · ${m.fallbackReason}` : ''}
+                    {m.isLiveAi ? 'நேரலை செயற்கை நுண்ணறிவு' : 'உள்ளமைக்கப்பட்ட கணிப்பு'}
                   </span>
                 )}
               </div>
@@ -205,7 +203,7 @@ export const AiChatWidget: React.FC<Props> = ({ module, activeChart, activeChart
         <button
           type="button"
           onClick={startVoiceInput}
-          title="Voice input"
+          title="குரல் உள்ளீடு"
           className="rounded-lg border border-[#D4AF37]/30 bg-[#121B31] p-2 text-[#D4AF37] hover:bg-[#D4AF37]/10"
         >
           <Mic className="h-4 w-4" />

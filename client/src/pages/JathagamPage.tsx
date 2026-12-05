@@ -3,6 +3,7 @@ import { Download, Printer, Sparkles } from 'lucide-react';
 import { AiChatWidget } from '../components/AiChatWidget';
 import { SouthIndianChart } from '../components/SouthIndianChart';
 import { getT } from '../i18n/translations';
+import { toTamilDignity, toTamilPlanet } from '../i18n/tamilLabels';
 import { apiRequest, openProtectedPdf } from '../services/api';
 import { AppLanguage, AyanamsaType, CalculationMethod, JathagamData, LocationPreset } from '../types/astro';
 
@@ -70,7 +71,7 @@ export const JathagamPage: React.FC<Props> = ({
       });
       onChartGenerated(res.chart, res.savedChartId);
     } catch (err: any) {
-      setError(err.message || 'Failed to generate Jathagam');
+      setError(err.message || 'சாதகம் கணிக்க முடியவில்லை.');
     } finally {
       setLoading(false);
     }
@@ -84,8 +85,8 @@ export const JathagamPage: React.FC<Props> = ({
         method: 'POST',
         body: JSON.stringify({
           reportType: 'JATHAGAM',
-          language,
-          title: `Jathagam - ${activeChart.input.name}`,
+          language: 'ta',
+          title: `சாதகம் - ${activeChart.input.name}`,
           chartId: activeChartId ?? undefined,
           payload: activeChart,
         }),
@@ -134,7 +135,7 @@ export const JathagamPage: React.FC<Props> = ({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">Native Name</label>
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">{t.jathagam.nativeName}</label>
             <input
               required
               value={name}
@@ -143,19 +144,19 @@ export const JathagamPage: React.FC<Props> = ({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">Gender</label>
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">{t.jathagam.gender}</label>
             <select
               value={gender}
               onChange={(e) => setGender(e.target.value)}
               className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]"
             >
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
+              <option value="Male">ஆண்</option>
+              <option value="Female">பெண்</option>
+              <option value="Other">மற்றவை</option>
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">Date of Birth</label>
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">{t.jathagam.dob}</label>
             <input
               type="date"
               required
@@ -165,7 +166,7 @@ export const JathagamPage: React.FC<Props> = ({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">Exact Birth Time</label>
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">{t.jathagam.birthTime}</label>
             <input
               type="time"
               step="1"
@@ -176,7 +177,7 @@ export const JathagamPage: React.FC<Props> = ({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">Birthplace</label>
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">{t.jathagam.birthPlace}</label>
             <select
               value={birthPlace}
               onChange={(e) => handlePlaceChange(e.target.value)}
@@ -191,7 +192,7 @@ export const JathagamPage: React.FC<Props> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">Latitude</label>
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">அட்சரேகை</label>
             <input
               type="number"
               step="0.0001"
@@ -201,7 +202,7 @@ export const JathagamPage: React.FC<Props> = ({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">Longitude</label>
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">தீர்க்கரேகை</label>
             <input
               type="number"
               step="0.0001"
@@ -211,27 +212,27 @@ export const JathagamPage: React.FC<Props> = ({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">Method</label>
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">{t.common.method}</label>
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value as CalculationMethod)}
               className="w-full rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs font-semibold text-[#D4AF37]"
             >
-              <option value="VAKYA">Vakya Panchangam</option>
-              <option value="DRIK">Drik Ganitha</option>
+              <option value="VAKYA">{t.common.vakyaLabel}</option>
+              <option value="DRIK">{t.common.drikLabel}</option>
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">Ayanamsa</label>
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">{t.common.ayanamsa}</label>
             <select
               value={ayanamsa}
               onChange={(e) => setAyanamsa(e.target.value as AyanamsaType)}
               className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]"
             >
-              <option value="VAKYA_TRADITIONAL">Vakya Traditional (54"/yr)</option>
-              <option value="LAHIRI">Lahiri (Chitra Paksha)</option>
-              <option value="RAMAN">B.V. Raman</option>
-              <option value="KP">KP</option>
+              <option value="VAKYA_TRADITIONAL">வாக்கிய பாரம்பரியம் (54"/ஆண்டு)</option>
+              <option value="LAHIRI">லகிரி (சித்ரா பக்ஷம்)</option>
+              <option value="RAMAN">பி.வி. ராமன்</option>
+              <option value="KP">கே.பி. முறை</option>
             </select>
           </div>
           <div className="flex items-end">
@@ -252,19 +253,19 @@ export const JathagamPage: React.FC<Props> = ({
         <>
           {/* SUMMARY BANNER */}
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-4 text-xs sm:grid-cols-4 lg:grid-cols-6">
-            <div><span className="text-[#C9C0AE]">Native:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.input.name}</div></div>
-            <div><span className="text-[#C9C0AE]">Lagna (லக்னம்):</span><div className="font-semibold text-[#D4AF37]">{activeChart.lagna.signName}</div></div>
-            <div><span className="text-[#C9C0AE]">Rasi (ராசி):</span><div className="font-semibold text-[#FBF8F1]">{activeChart.moonSign.name}</div></div>
-            <div><span className="text-[#C9C0AE]">Nakshatra:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.panchangamAtBirth.nakshatra} (P{activeChart.panchangamAtBirth.nakshatraPada})</div></div>
-            <div><span className="text-[#C9C0AE]">Tamil Date:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.panchangamAtBirth.tamilMonth} {activeChart.panchangamAtBirth.tamilDay}</div></div>
-            <div><span className="text-[#C9C0AE]">Method:</span><div className="font-semibold text-[#D4AF37]">{activeChart.calculationMethod} ({activeChart.ayanamsaDeg}°)</div></div>
+            <div><span className="text-[#C9C0AE]">பெயர்:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.input.name}</div></div>
+            <div><span className="text-[#C9C0AE]">இலக்கினம்:</span><div className="font-semibold text-[#D4AF37]">{activeChart.lagna.signTamil}</div></div>
+            <div><span className="text-[#C9C0AE]">இராசி:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.moonSign.tamilName}</div></div>
+            <div><span className="text-[#C9C0AE]">நட்சத்திரம்:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.panchangamAtBirth.nakshatra} (பாதம் {activeChart.panchangamAtBirth.nakshatraPada})</div></div>
+            <div><span className="text-[#C9C0AE]">தமிழ் தேதி:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.panchangamAtBirth.tamilMonth} {activeChart.panchangamAtBirth.tamilDay}</div></div>
+            <div><span className="text-[#C9C0AE]">கணித முறை:</span><div className="font-semibold text-[#D4AF37]">{activeChart.calculationMethod === 'VAKYA' ? 'வாக்கியம்' : 'திருக்கணிதம்'} ({activeChart.ayanamsaDeg}°)</div></div>
           </div>
 
           {/* CHARTS ROW: D1 Rasi + Selectable D2..D60 */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <SouthIndianChart
-              title="RASI CHART (D1)"
-              subtitle="Click any house or planet for interpretation"
+              title={t.jathagam.rasiChart}
+              subtitle="விளக்கம் காண எந்தவொரு பாவம் அல்லது கோளையும் அழுத்தவும்"
               entries={[
                 { planet: 'Lagna', signIndex: activeChart.lagna.signIndex },
                 ...activeChart.planets.map((p) => ({ planet: p.planet, signIndex: p.signIndex })),
@@ -275,7 +276,7 @@ export const JathagamPage: React.FC<Props> = ({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#D4AF37]">Divisional Chart (Varga D1–D60)</span>
+                <span className="text-xs font-semibold text-[#D4AF37]">{t.jathagam.divisionalChart}</span>
                 <select
                   value={selectedVarga}
                   onChange={(e) => setSelectedVarga(e.target.value)}
@@ -283,14 +284,14 @@ export const JathagamPage: React.FC<Props> = ({
                 >
                   {Object.keys(activeChart.divisionalCharts).map((k) => (
                     <option key={k} value={k}>
-                      {k} {k === 'D9' ? '(Navamsa)' : k === 'D10' ? '(Dasamsa)' : k === 'D7' ? '(Saptamsa)' : k === 'D60' ? '(Shashtiamsa)' : ''}
+                      {k} {k === 'D9' ? '(நவாம்சம்)' : k === 'D10' ? '(தசாம்சம்)' : k === 'D7' ? '(சப்தாம்சம்)' : k === 'D60' ? '(ஷஷ்டியாம்சம்)' : ''}
                     </option>
                   ))}
                 </select>
               </div>
               <SouthIndianChart
-                title={`${selectedVarga} CHART`}
-                subtitle="Divisional harmonic placement"
+                title={`${selectedVarga} சக்கரம்`}
+                subtitle="வர்க்க கிரக நிலை"
                 entries={activeChart.divisionalCharts[selectedVarga] || []}
                 lagnaSignIndex={activeChart.divisionalCharts[selectedVarga]?.find((x) => x.planet === 'Lagna')?.signIndex}
                 chart={activeChart}
@@ -301,37 +302,37 @@ export const JathagamPage: React.FC<Props> = ({
           {/* PLANETARY TABLE */}
           <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5">
             <h2 className="font-serif-luxury mb-3 text-sm font-semibold text-[#D4AF37]">
-              Planetary Positions, Dignity & Shadbala (கிரக நிலைகள்)
+              {t.jathagam.planetaryTable}
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-[#D4AF37]/20 text-[#D4AF37]">
-                    <th className="py-2">Planet</th>
-                    <th className="py-2">Rasi</th>
-                    <th className="py-2">Degree</th>
-                    <th className="py-2">House</th>
-                    <th className="py-2">Nakshatra (Pada)</th>
-                    <th className="py-2">Dignity</th>
-                    <th className="py-2">Status</th>
-                    <th className="py-2">Shadbala</th>
+                    <th className="py-2">கோள்</th>
+                    <th className="py-2">இராசி</th>
+                    <th className="py-2">பாகை</th>
+                    <th className="py-2">பாவம்</th>
+                    <th className="py-2">நட்சத்திரம் (பாதம்)</th>
+                    <th className="py-2">நிலை</th>
+                    <th className="py-2">கதி</th>
+                    <th className="py-2">ஷட்பலம்</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D4AF37]/10">
                   {activeChart.planets.map((p) => (
                     <tr key={p.planet}>
-                      <td className="py-2 font-semibold text-[#FBF8F1]">{p.planet}</td>
-                      <td className="py-2">{p.signName} ({p.signTamil})</td>
+                      <td className="py-2 font-semibold text-[#FBF8F1]">{toTamilPlanet(p.planet)}</td>
+                      <td className="py-2">{p.signTamil}</td>
                       <td className="py-2 font-mono text-[#D4AF37]">{p.degreeFormatted}</td>
-                      <td className="py-2">H{p.houseNumber}</td>
+                      <td className="py-2">பாவம் {p.houseNumber}</td>
                       <td className="py-2">{p.nakshatra} ({p.pada})</td>
-                      <td className="py-2">{p.dignity}</td>
+                      <td className="py-2">{toTamilDignity(p.dignity)}</td>
                       <td className="py-2">
-                        {p.isRetrograde && <span className="mr-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">Retro</span>}
-                        {p.isCombust && <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">Combust</span>}
-                        {!p.isRetrograde && !p.isCombust && <span className="text-[#C9C0AE]">Direct</span>}
+                        {p.isRetrograde && <span className="mr-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">வக்ரம்</span>}
+                        {p.isCombust && <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">அஸ்தங்கம்</span>}
+                        {!p.isRetrograde && !p.isCombust && <span className="text-[#C9C0AE]">நேர்கதி</span>}
                       </td>
-                      <td className="py-2 font-mono">{p.shadbalaRupas} R</td>
+                      <td className="py-2 font-mono">{p.shadbalaRupas} ரூ</td>
                     </tr>
                   ))}
                 </tbody>
@@ -342,7 +343,7 @@ export const JathagamPage: React.FC<Props> = ({
           {/* DASHA & BHUKTI */}
           <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-5">
             <h2 className="font-serif-luxury mb-3 text-sm font-semibold text-[#D4AF37]">
-              Vimshottari Dasha, Bhukti & Antara (தசா புக்தி அந்தரம்)
+              {t.jathagam.dashaTitle}
             </h2>
             <div className="mb-3 flex flex-wrap gap-2">
               {activeChart.dashas.map((d, idx) => (
@@ -353,7 +354,7 @@ export const JathagamPage: React.FC<Props> = ({
                     selectedDashaIdx === idx ? 'bg-[#D4AF37] text-[#070B16]' : 'border border-[#D4AF37]/25 bg-[#070B16] text-[#EAE2D0]'
                   }`}
                 >
-                  {d.planet} ({d.startDate.slice(0, 4)}–{d.endDate.slice(0, 4)})
+                  {d.tamilName || toTamilPlanet(d.planet)} ({d.startDate.slice(0, 4)}–{d.endDate.slice(0, 4)})
                 </button>
               ))}
             </div>
@@ -361,10 +362,10 @@ export const JathagamPage: React.FC<Props> = ({
               {activeChart.dashas[selectedDashaIdx]?.bhuktis.map((b) => (
                 <div key={b.planet} className="rounded-lg border border-[#D4AF37]/20 bg-[#070B16] p-3 text-xs">
                   <div className="font-semibold text-[#D4AF37]">
-                    {activeChart.dashas[selectedDashaIdx].planet} – {b.planet} Bhukti
+                    {toTamilPlanet(activeChart.dashas[selectedDashaIdx].planet)} – {toTamilPlanet(b.planet)} புக்தி
                   </div>
                   <div className="text-[11px] text-[#C9C0AE]">
-                    {b.startDate} to {b.endDate}
+                    {b.startDate} முதல் {b.endDate} வரை
                   </div>
                 </div>
               ))}

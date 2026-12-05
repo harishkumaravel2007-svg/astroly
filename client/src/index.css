@@ -12,13 +12,13 @@
   }
 
   body {
-    font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+    font-family: 'Noto Sans Tamil', 'Inter', sans-serif;
     background-color: var(--bg-navy);
     color: var(--ivory);
   }
 
   h1, h2, .font-serif-luxury {
-    font-family: 'Cinzel', 'Noto Serif Tamil', serif;
+    font-family: 'Noto Serif Tamil', 'Cinzel', serif;
   }
 }
 
