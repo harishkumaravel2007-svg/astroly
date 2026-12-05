@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import express, { NextFunction, Request, Response } from 'express';
@@ -119,7 +120,11 @@ app.use(
 );
 
 export function resolveAllowedOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
-  const raw = env.CORS_ORIGIN || env.ALLOWED_ORIGINS || env.FRONTEND_URL || 'http://localhost:5173,http://localhost:4000';
+  const rawParts = [
+    env.CORS_ORIGIN || env.ALLOWED_ORIGINS || env.FRONTEND_URL || 'http://localhost:5173,http://localhost:4000',
+    env.RENDER_EXTERNAL_URL || '',
+  ];
+  const raw = rawParts.filter(Boolean).join(',');
   const origins: string[] = [];
   for (const part of raw.split(',')) {
     const candidate = part.trim();
@@ -127,7 +132,9 @@ export function resolveAllowedOrigins(env: NodeJS.ProcessEnv = process.env): str
     try {
       const parsed = new URL(candidate);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-        origins.push(parsed.origin);
+        if (!origins.includes(parsed.origin)) {
+          origins.push(parsed.origin);
+        }
       }
     } catch {
       // Ignore malformed origin strings rather than crashing or falling back to wildcard
@@ -136,17 +143,20 @@ export function resolveAllowedOrigins(env: NodeJS.ProcessEnv = process.env): str
   return origins;
 }
 
-app.use(
-  cors({
+app.use((req, res, next) => {
+  const host = req.get('host');
+  const sameOrigin = host ? `${req.protocol}://${host}` : null;
+  return cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
+      if (sameOrigin && origin === sameOrigin) return callback(null, true);
       const allowedOrigins = resolveAllowedOrigins(process.env);
       if (allowedOrigins.includes(origin)) return callback(null, true);
       return callback(new Error('Origin not allowed by CORS policy'));
     },
     credentials: true,
-  })
-);
+  })(req, res, next);
+});
 
 app.use(express.json({ limit: '5mb' }));
 app.use(morgan('dev'));
@@ -2148,8 +2158,28 @@ app.post('/api/prokerala/porutham', requireAuth, async (req, res) => {
 });
 
 // Serve built client in production
-const clientDist = path.resolve(process.cwd(), '..', 'client', 'dist');
+const appDir = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(appDir, '..', '..', 'client', 'dist');
 app.use(express.static(clientDist));
+
+// SPA fallback for client routes (never intercept /api, /storage, /assets, or file extensions)
+app.get('*', (req, res, next) => {
+  if (
+    req.path.startsWith('/api/') ||
+    req.path === '/api' ||
+    req.path.startsWith('/storage/') ||
+    req.path === '/storage' ||
+    req.path.startsWith('/assets/') ||
+    path.extname(req.path) !== ''
+  ) {
+    return next();
+  }
+  const indexPath = path.join(clientDist, 'index.html');
+  if (!fs.existsSync(indexPath)) {
+    return next();
+  }
+  res.sendFile(indexPath);
+});
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err);
