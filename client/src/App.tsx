@@ -19,6 +19,7 @@ import {
 import { LoginPage } from './pages/LoginPage';
 import { PanchangamPage } from './pages/PanchangamPage';
 import { PredictionsPage } from './pages/PredictionsPage';
+import { SharedChartPage } from './pages/SharedChartPage';
 import { extractTamilTerm } from './i18n/tamilLabels';
 import { apiRequest, getToken, openProtectedPdf, setToken } from './services/api';
 import {
@@ -31,10 +32,33 @@ import {
   UserProfile,
 } from './types/astro';
 
+const VALID_MODULES: ModuleKey[] = [
+  'dashboard', 'panchangam', 'jathagam', 'marriage', 'predictions',
+  'dasha', 'transit', 'muhurtham', 'prasannam', 'ashtakavarga',
+  'yoga-dosha', 'numerology', 'vastu', 'chat', 'reports', 'customers', 'settings',
+];
+
+function parseRouteFromLocation(): { shareToken: string | null; module: ModuleKey } {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const shareMatch = path.match(/^\/share\/([^/]+)$/);
+  if (shareMatch?.[1]) {
+    return { shareToken: decodeURIComponent(shareMatch[1]), module: 'dashboard' };
+  }
+  const seg = path.replace(/^\//, '').toLowerCase() as ModuleKey;
+  if (VALID_MODULES.includes(seg)) {
+    return { shareToken: null, module: seg };
+  }
+  return { shareToken: null, module: 'dashboard' };
+}
+
 export function App() {
+  const initialRoute = parseRouteFromLocation();
+  const [shareToken, setShareToken] = useState<string | null>(initialRoute.shareToken);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [activeModule, setActiveModule] = useState<ModuleKey>('dashboard');
+  const [activeModule, setActiveModule] = useState<ModuleKey>(initialRoute.module);
+  const [historyStack, setHistoryStack] = useState<ModuleKey[]>([initialRoute.module]);
+  const [historyIdx, setHistoryIdx] = useState<number>(0);
   const [language] = useState<AppLanguage>(() => {
     localStorage.setItem('vakya_astro_lang', 'ta');
     return 'ta';
@@ -48,6 +72,37 @@ export function App() {
   const [recentCharts, setRecentCharts] = useState<any[]>([]);
   const [activeChart, setActiveChart] = useState<JathagamData | null>(null);
   const [activeChartId, setActiveChartId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!window.history.state?.module && !shareToken) {
+      window.history.replaceState({ module: activeModule, idx: 0 }, '', `/${activeModule}`);
+    }
+    const handlePopState = (ev: PopStateEvent) => {
+      const route = parseRouteFromLocation();
+      setShareToken(route.shareToken);
+      if (route.shareToken) return;
+      const nextMod: ModuleKey = ev.state?.module && VALID_MODULES.includes(ev.state.module)
+        ? ev.state.module
+        : route.module;
+      setActiveModule(nextMod);
+      if (typeof ev.state?.idx === 'number') {
+        setHistoryIdx(ev.state.idx);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = (mod: ModuleKey) => {
+    if (mod === activeModule && !shareToken) return;
+    setShareToken(null);
+    setActiveModule(mod);
+    const nextStack = [...historyStack.slice(0, historyIdx + 1), mod];
+    const nextIdx = nextStack.length - 1;
+    setHistoryStack(nextStack);
+    setHistoryIdx(nextIdx);
+    window.history.pushState({ module: mod, idx: nextIdx }, '', `/${mod}`);
+  };
 
   useEffect(() => {
     const token = getToken();
@@ -137,6 +192,18 @@ export function App() {
     }
   };
 
+  if (shareToken) {
+    return (
+      <SharedChartPage
+        token={shareToken}
+        onGoLogin={() => {
+          setShareToken(null);
+          window.history.pushState({ module: 'dashboard', idx: 0 }, '', '/dashboard');
+        }}
+      />
+    );
+  }
+
   if (checkingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#070B16] text-sm text-[#D4AF37]">
@@ -169,7 +236,7 @@ export function App() {
   return (
     <LayoutShell
       activeModule={activeModule}
-      onSelectModule={setActiveModule}
+      onSelectModule={navigateTo}
       user={user}
       onLogout={handleLogout}
       language={language}
@@ -178,6 +245,10 @@ export function App() {
       onGlobalSearch={setGlobalSearch}
       onOpenVoice={() => setVoiceOpen(true)}
       notifications={notifications}
+      canGoBack={historyIdx > 0}
+      canGoForward={historyIdx < historyStack.length - 1}
+      onGoBack={() => window.history.back()}
+      onGoForward={() => window.history.forward()}
     >
       {activeModule === 'dashboard' && (
         <DashboardPage
@@ -185,7 +256,7 @@ export function App() {
           recentCustomers={recentCustomers}
           recentCharts={recentCharts}
           language={language}
-          onNavigate={setActiveModule}
+          onNavigate={navigateTo}
           onSelectChart={(ch, id) => {
             setActiveChart(ch);
             setActiveChartId(id);
@@ -243,10 +314,10 @@ export function App() {
         open={voiceOpen}
         language={language}
         onClose={() => setVoiceOpen(false)}
-        onNavigate={setActiveModule}
+        onNavigate={navigateTo}
         onSearch={(q) => {
           setGlobalSearch(q);
-          setActiveModule('customers');
+          navigateTo('customers');
         }}
         onTriggerAction={handleVoiceAction}
       />

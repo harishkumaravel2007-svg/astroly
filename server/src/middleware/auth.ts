@@ -47,7 +47,7 @@ declare global {
 
 let cachedEphemeralSecret: string | null = null;
 
-function getJwtSecret(): string {
+export function getJwtSecret(): string {
   const envSecret = process.env.JWT_SECRET?.trim();
   if (envSecret && envSecret.length >= 16) {
     return envSecret;

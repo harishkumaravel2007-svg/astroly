@@ -15,8 +15,8 @@ type AuthMode = 'login' | 'forgot' | 'otp' | 'reset' | 'invite';
 export const LoginPage: React.FC<Props> = ({ language, onLanguageChange, onLoginSuccess }) => {
   const t = getT(language);
   const [mode, setMode] = useState<AuthMode>('login');
-  const [email, setEmail] = useState('owner@vakyaastro.com');
-  const [password, setPassword] = useState('Vakya@2026');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [totpRequired, setTotpRequired] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');
@@ -371,30 +371,6 @@ export const LoginPage: React.FC<Props> = ({ language, onLanguageChange, onLogin
           </form>
         )}
 
-        {mode === 'login' && (
-          <div className="mt-5 border-t border-[#D4AF37]/20 pt-4">
-            <div className="mb-2 text-[11px] font-medium text-[#C9C0AE]">{t.login.quickRole}</div>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { label: 'உரிமையாளர்', email: 'owner@vakyaastro.com' },
-                { label: 'நிர்வாகி', email: 'admin@vakyaastro.com' },
-                { label: 'இயக்குநர்', email: 'operator@vakyaastro.com' },
-              ].map((r) => (
-                <button
-                  key={r.label}
-                  type="button"
-                  onClick={() => {
-                    setEmail(r.email);
-                    setPassword('Vakya@2026');
-                  }}
-                  className="rounded-md border border-[#D4AF37]/25 bg-[#121B31] py-1.5 text-xs text-[#EAE2D0] hover:border-[#D4AF37]"
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

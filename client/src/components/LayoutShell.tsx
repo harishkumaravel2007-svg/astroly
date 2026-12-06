@@ -3,7 +3,7 @@ import {
   LayoutDashboard, CalendarDays, Sparkles, HeartHandshake, Compass, Clock,
   Orbit, CalendarCheck, HelpCircle, Grid3X3, ShieldAlert, Hash, Home,
   MessageSquare, FileText, Users, Settings, ChevronLeft, ChevronRight,
-  Search, Bell, Mic, LogOut, Menu, PlusCircle
+  Search, Bell, Mic, LogOut, Menu, PlusCircle, ArrowLeft, ArrowRight
 } from 'lucide-react';
 import { getT } from '../i18n/translations';
 import { toTamilRole, toTamilUserName } from '../i18n/tamilLabels';
@@ -40,6 +40,10 @@ interface Props {
   onGlobalSearch: (q: string) => void;
   onOpenVoice: () => void;
   notifications: string[];
+  canGoBack?: boolean;
+  canGoForward?: boolean;
+  onGoBack?: () => void;
+  onGoForward?: () => void;
   children: React.ReactNode;
 }
 
@@ -54,6 +58,10 @@ export const LayoutShell: React.FC<Props> = ({
   onGlobalSearch,
   onOpenVoice,
   notifications,
+  canGoBack = false,
+  canGoForward = false,
+  onGoBack,
+  onGoForward,
   children,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
@@ -144,13 +152,38 @@ export const LayoutShell: React.FC<Props> = ({
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* TOP NAVIGATION */}
         <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[#D4AF37]/20 bg-[#0A0F1E]/90 px-4 backdrop-blur-md">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <button
+              type="button"
               onClick={() => setMobileOpen((o) => !o)}
-              className="rounded-lg border border-[#D4AF37]/25 p-1.5 text-[#D4AF37] lg:hidden"
+              aria-label="பட்டியல்"
+              className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-[#D4AF37]/25 p-1.5 text-[#D4AF37] lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onGoBack}
+                disabled={!canGoBack}
+                title="முந்தைய பக்கம்"
+                aria-label="பின்"
+                className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-[#D4AF37]/25 bg-[#121B31] text-[#D4AF37] transition hover:border-[#D4AF37] disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onGoForward}
+                disabled={!canGoForward}
+                title="அடுத்த பக்கம்"
+                aria-label="முன்"
+                className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-[#D4AF37]/25 bg-[#121B31] text-[#D4AF37] transition hover:border-[#D4AF37] disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
 
             <div className="relative hidden sm:block">
               <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#C9C0AE]" />

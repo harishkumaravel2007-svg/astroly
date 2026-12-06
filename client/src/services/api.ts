@@ -7,12 +7,29 @@ export function getToken(): string | null {
 }
 
 export async function openProtectedPdf(storagePath: string): Promise<string> {
-  const fileName = storagePath.split('/').pop() || '';
+  const fileName = storagePath.split('/').pop() || 'vakya-jathagam.pdf';
   const res = await apiRequest<{ ticket: string }>('/reports/pdf-ticket', {
     method: 'POST',
     body: JSON.stringify({ fileName }),
   });
   const url = `${API_ORIGIN}${storagePath}?ticket=${encodeURIComponent(res.ticket)}`;
+  try {
+    const resp = await fetch(url, { credentials: API_ORIGIN ? 'include' : 'same-origin' });
+    if (resp.ok) {
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+      return url;
+    }
+  } catch {
+    // Fallback to direct tab open if blob download fails
+  }
   window.open(url, '_blank');
   return url;
 }

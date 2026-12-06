@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Download, Printer, Sparkles } from 'lucide-react';
+import { Copy, Download, Printer, Share2, ShieldCheck, Sparkles, XCircle } from 'lucide-react';
 import { AiChatWidget } from '../components/AiChatWidget';
+import { SmartBirthPatch, SmartHoroscopeInputPanel } from '../components/SmartHoroscopeInputPanel';
 import { SouthIndianChart } from '../components/SouthIndianChart';
 import { getT } from '../i18n/translations';
 import { toTamilDignity, toTamilLocation, toTamilMonth, toTamilNakshatra, toTamilPlanet } from '../i18n/tamilLabels';
@@ -37,6 +38,10 @@ export const JathagamPage: React.FC<Props> = ({
   const [selectedDashaIdx, setSelectedDashaIdx] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [uncertainFields, setUncertainFields] = useState<string[]>([]);
+  const [shareUrl, setShareUrl] = useState('');
+  const [shareJti, setShareJti] = useState('');
+  const [shareMsg, setShareMsg] = useState('');
 
   const handlePlaceChange = (locName: string) => {
     setBirthPlace(locName);
@@ -45,6 +50,52 @@ export const JathagamPage: React.FC<Props> = ({
       setLatitude(found.latitude);
       setLongitude(found.longitude);
       setTimezone(found.timezone);
+    }
+  };
+
+  const applySmartPatch = (patch: SmartBirthPatch, uncertain: string[]) => {
+    if (patch.name) setName(patch.name);
+    if (patch.gender && ['Male', 'Female', 'Other'].includes(patch.gender)) setGender(patch.gender);
+    if (patch.birthDate && /^\d{4}-\d{2}-\d{2}$/.test(patch.birthDate)) setBirthDate(patch.birthDate);
+    if (patch.birthTime) {
+      const normalized = /^\d{2}:\d{2}$/.test(patch.birthTime) ? `${patch.birthTime}:00` : patch.birthTime;
+      if (/^\d{2}:\d{2}(:\d{2})?$/.test(normalized)) setBirthTime(normalized);
+    }
+    if (patch.birthPlace) handlePlaceChange(patch.birthPlace);
+    setUncertainFields(uncertain);
+  };
+
+  const handleCreateShareLink = async () => {
+    if (!activeChartId) {
+      setShareMsg('பகிர்வு இணைப்பு உருவாக்க முதலில் ஜாதகத்தைக் கணித்துச் சேமிக்கவும்.');
+      return;
+    }
+    try {
+      const res = await apiRequest<{ sharePath: string; jti: string }>('/jathagam/share', {
+        method: 'POST',
+        body: JSON.stringify({ chartId: activeChartId, expiresInHours: 168 }),
+      });
+      const fullUrl = `${window.location.origin}${res.sharePath}`;
+      setShareUrl(fullUrl);
+      setShareJti(res.jti);
+      setShareMsg('பாதுகாப்பான படிக்க-மட்டுமான பகிர்வு இணைப்பு உருவாக்கப்பட்டது (உள்நுழைவு விவரங்கள் ஏதுமில்லை).');
+    } catch (err: any) {
+      setShareMsg(err?.message || 'பகிர்வு இணைப்பை உருவாக்க முடியவில்லை.');
+    }
+  };
+
+  const handleRevokeShareLink = async () => {
+    if (!shareJti) return;
+    try {
+      await apiRequest('/jathagam/share/revoke', {
+        method: 'POST',
+        body: JSON.stringify({ jti: shareJti }),
+      });
+      setShareUrl('');
+      setShareJti('');
+      setShareMsg('பகிர்வு இணைப்பு ரத்து செய்யப்பட்டது.');
+    } catch (err: any) {
+      setShareMsg(err?.message || 'ரத்து செய்ய முடியவில்லை.');
     }
   };
 
@@ -114,7 +165,7 @@ export const JathagamPage: React.FC<Props> = ({
             </p>
           </div>
           {activeChart && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handlePdf}
@@ -129,9 +180,55 @@ export const JathagamPage: React.FC<Props> = ({
               >
                 <Printer className="h-3.5 w-3.5 text-[#D4AF37]" /> {t.common.print}
               </button>
+              {activeChartId && (
+                <button
+                  type="button"
+                  onClick={handleCreateShareLink}
+                  className="flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-900/40"
+                >
+                  <Share2 className="h-3.5 w-3.5" /> பாதுகாப்பான பகிர்வு இணைப்பு
+                </button>
+              )}
             </div>
           )}
         </div>
+
+        {shareMsg && (
+          <div className="mb-3 rounded-xl border border-emerald-500/35 bg-emerald-950/25 p-3 text-xs text-emerald-200 space-y-2">
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+              <span>{shareMsg}</span>
+            </div>
+            {shareUrl && (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  readOnly
+                  value={shareUrl}
+                  className="min-w-[200px] flex-1 rounded border border-emerald-500/30 bg-[#070B16] px-2.5 py-1 text-[11px] text-[#FBF8F1]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+                    setShareMsg('பகிர்வு இணைப்பு நகலெடுக்கப்பட்டது.');
+                  }}
+                  className="flex items-center gap-1 rounded border border-[#D4AF37]/40 bg-[#121B31] px-2.5 py-1 text-[11px] text-[#D4AF37]"
+                >
+                  <Copy className="h-3 w-3" /> நகலெடு
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRevokeShareLink}
+                  className="flex items-center gap-1 rounded border border-red-500/40 bg-red-950/30 px-2.5 py-1 text-[11px] text-red-200"
+                >
+                  <XCircle className="h-3 w-3" /> இணைப்பை ரத்து செய்
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <SmartHoroscopeInputPanel onApplyExtracted={applySmartPatch} />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
@@ -181,8 +278,13 @@ export const JathagamPage: React.FC<Props> = ({
             <select
               value={birthPlace}
               onChange={(e) => handlePlaceChange(e.target.value)}
-              className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]"
+              className={`w-full rounded-lg border bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1] ${
+                uncertainFields.includes('birthPlace') ? 'border-amber-400' : 'border-[#D4AF37]/25'
+              }`}
             >
+              {!locations.some((l) => l.name === birthPlace) && birthPlace && (
+                <option value={birthPlace}>{toTamilLocation(birthPlace)}</option>
+              )}
               {locations.map((l) => (
                 <option key={l.name} value={l.name}>
                   {toTamilLocation(l.name)}

@@ -6,6 +6,7 @@ import { JathagamResult } from '../engines/jathagamService.js';
 import { MarriageMatchingResult } from '../engines/marriageService.js';
 import { PanchangamResult } from '../engines/panchangamService.js';
 import type { PdfLanguage } from './pdfService.js';
+import { buildAll81Bhuktis, getTraditionalProfile, TAMIL_DIGNITY_FULL } from './traditionalJathagamBook.js';
 
 const FONT_DIR = path.resolve(process.cwd(), 'assets', 'fonts');
 const LATIN_FONT = path.join(FONT_DIR, 'NotoSans-Regular.ttf');
@@ -191,61 +192,207 @@ function addHeader(doc: PDFKit.PDFDocument, title: string, language: PdfLanguage
 
 export async function generateJathagamPdfKit(chart: JathagamResult, language: PdfLanguage): Promise<Buffer> {
   const isTa = language === 'ta';
-  const title = isTa ? `சாதக அறிக்கை – ${chart.input.name}` : `Jathagam Report – ${chart.input.name}`;
+  const title = isTa ? `ஜெனன ஜாதகம் – ${chart.input.name}` : `Jathagam Report – ${chart.input.name}`;
   const { doc, hasTamilFont } = createDoc(title);
-  addHeader(doc, title, language, hasTamilFont);
 
-  writeSectionHeading(doc, isTa ? 'பிறப்பு விவரங்கள்' : 'Birth Details', hasTamilFont);
   if (isTa) {
-    writeLine(doc, `பெயர்: ${chart.input.name} | தேதி: ${chart.input.birthDate} | நேரம்: ${chart.input.birthTime}`, hasTamilFont);
-    writeLine(doc, `இடம்: ${chart.input.birthPlace} | கணித முறை: ${chart.calculationMethod === 'VAKYA' ? 'வாக்கியம்' : 'திருக்கணிதம்'}`, hasTamilFont);
-    writeLine(doc, `இலக்கினம்: ${chart.lagna.signTamil} (${chart.lagna.degreeInSign.toFixed(2)}°) | இராசி: ${chart.moonSign.tamilName} | நட்சத்திரம்: ${toTamilNakPdf(chart.panchangamAtBirth.nakshatra)} (பாதம் ${chart.panchangamAtBirth.nakshatraPada})`, hasTamilFont);
-    writeLine(doc, `திதி: ${chart.panchangamAtBirth.tithi} | யோகம்: ${chart.panchangamAtBirth.yogam} | கரணம்: ${chart.panchangamAtBirth.karanam}`, hasTamilFont);
-  } else {
-    writeLine(doc, `Name: ${chart.input.name} | Date: ${chart.input.birthDate} | Time: ${chart.input.birthTime}`, hasTamilFont);
-    writeLine(doc, `Place: ${chart.input.birthPlace} | Method: ${chart.calculationMethod} (${chart.ayanamsa})`, hasTamilFont);
-    writeLine(doc, `Lagna: ${chart.lagna.signName} (${chart.lagna.degreeInSign.toFixed(2)}°) | Moon: ${chart.moonSign.name} | Nakshatra: ${chart.panchangamAtBirth.nakshatra} (Pada ${chart.panchangamAtBirth.nakshatraPada})`, hasTamilFont);
-    writeLine(doc, `Tithi: ${chart.panchangamAtBirth.tithi} | Yogam: ${chart.panchangamAtBirth.yogam} | Karanam: ${chart.panchangamAtBirth.karanam}`, hasTamilFont);
+    const prof = getTraditionalProfile(chart);
+    const allBhuktis = buildAll81Bhuktis(chart);
+
+    // PAGE 1: Traditional Tamil Cover Page
+    addHeader(doc, title, language, hasTamilFont);
+    doc.moveDown(1.5);
+    writeLine(doc, 'உ', hasTamilFont, { size: 16, color: '#78350F', align: 'center' });
+    writeLine(doc, 'ஸ்ரீ முருகன் துணை • திருவள்ளுவர் வாழ்த்து', hasTamilFont, { size: 12, color: '#78350F', align: 'center' });
+    doc.moveDown(1.5);
+    writeLine(doc, 'வாக்கிய அஸ்ட்ரோ – பாரம்பரிய திருக்கணித / வாக்கிய ஜோதிட நிலையம்', hasTamilFont, { size: 13, color: '#111827', align: 'center' });
+    doc.moveDown(1.5);
+    writeSectionHeading(doc, 'ஜெனன ஜாதக முகப்பு விவரம்', hasTamilFont);
+    writeLine(doc, `பிறந்த ஊர்: ${chart.input.birthPlace}`, hasTamilFont, { size: 11 });
+    writeLine(doc, `ஜாதகர் பெயர்: ${chart.input.name}`, hasTamilFont, { size: 12, color: '#78350F' });
+    writeLine(doc, `பிறந்த தேதி: ${chart.input.birthDate}   |   பிறந்த நேரம்: ${chart.input.birthTime}`, hasTamilFont, { size: 11 });
+    writeLine(doc, `ஜென்ம இலக்கினம்: ${chart.lagna.signTamil} (${chart.lagna.degreeFormatted})`, hasTamilFont, { size: 11 });
+    writeLine(doc, `ஜென்ம இராசி: ${chart.moonSign.tamilName}   |   நட்சத்திரம்: ${prof.nakTamil} (பாதம் ${chart.panchangamAtBirth.nakshatraPada})`, hasTamilFont, { size: 11 });
+    writeLine(doc, `கணித முறை: ${chart.calculationMethod === 'VAKYA' ? 'பாரம்பரிய வாக்கிய பஞ்சாங்கம்' : 'திருக்கணித பஞ்சாங்கம்'}`, hasTamilFont, { size: 10 });
+    doc.moveDown(2);
+    writeLine(doc, 'சுபம் — தெய்வ அருளால் சகல சௌபாக்கியமும் உண்டாகுக', hasTamilFont, { size: 11, color: '#78350F', align: 'center' });
+
+    // PAGE 2: Dhinachuththi & Panchanga Details
+    doc.addPage();
+    addHeader(doc, `தினசுத்தி மற்றும் பஞ்சாங்க விவரம் – ${chart.input.name}`, language, hasTamilFont);
+    writeSectionHeading(doc, 'தினசுத்தி – சக மற்றும் தமிழ் ஆண்டு விவரம்', hasTamilFont);
+    writeLine(doc, `சாலிய வாகன சகார்ப்பதம் வருடம்: ${prof.eras.sakaYear}`, hasTamilFont);
+    writeLine(doc, `கலியுகாதி வருடம்: ${prof.eras.kaliYear}`, hasTamilFont);
+    writeLine(doc, `கொல்லம் ஆண்டு: ${prof.eras.kollamYear}`, hasTamilFont);
+    writeLine(doc, `பசலி வருடம்: ${prof.eras.pasaliYear}`, hasTamilFont);
+    writeLine(doc, `ஆங்கிலத் தேதி: ${chart.input.birthDate}   |   பிறந்த நேரம்: ${chart.input.birthTime}`, hasTamilFont);
+    writeLine(doc, `தமிழ் வருடம்: ${chart.panchangamAtBirth.tamilYear}   |   தமிழ் மாதம்: ${chart.panchangamAtBirth.tamilMonth} ${chart.panchangamAtBirth.tamilDay}`, hasTamilFont);
+    writeLine(doc, `திதி: ${chart.panchangamAtBirth.tithi}`, hasTamilFont);
+    writeLine(doc, `நட்சத்திரம்: ${prof.nakTamil} (பாதம் ${chart.panchangamAtBirth.nakshatraPada})`, hasTamilFont);
+    writeLine(doc, `நாமயோகம்: ${chart.panchangamAtBirth.yogam}`, hasTamilFont);
+    writeLine(doc, `கரணம்: ${chart.panchangamAtBirth.karanam}`, hasTamilFont);
+    writeSectionHeading(doc, 'லக்ன விவரம்', hasTamilFont);
+    writeLine(doc, `ஜென்ம இலக்கினம்: ${chart.lagna.signTamil} (${chart.lagna.degreeFormatted})`, hasTamilFont);
+    writeLine(doc, `சந்திர இலக்கினம் (இராசி): ${chart.moonSign.tamilName}`, hasTamilFont);
+    writeLine(doc, `சூரிய இராசி: ${chart.sunSign.tamilName}`, hasTamilFont);
+
+    // PAGE 3: Athirshtam & Temple Archana / Marriage Basics
+    doc.addPage();
+    addHeader(doc, `அதிர்ஷ்டம் மற்றும் கோயில் அர்ச்சனை விவரம் – ${chart.input.name}`, language, hasTamilFont);
+    writeSectionHeading(doc, 'அதிர்ஷ்ட விவரங்கள்', hasTamilFont);
+    writeLine(doc, `அதிர்ஷ்ட எண்கள்: ${prof.lucky.num}`, hasTamilFont);
+    writeLine(doc, `அதிர்ஷ்ட கல் (ரத்தினம்): ${prof.lucky.stone}`, hasTamilFont);
+    writeLine(doc, `அதிர்ஷ்ட திசை: ${prof.lucky.dir}`, hasTamilFont);
+    writeLine(doc, `அதிர்ஷ்ட கிழமை: ${prof.lucky.day}`, hasTamilFont);
+    writeLine(doc, `அதிர்ஷ்ட நிறம்: ${prof.lucky.color}`, hasTamilFont);
+    writeLine(doc, `அதிர்ஷ்ட மலர்: ${prof.lucky.flower}`, hasTamilFont);
+    writeSectionHeading(doc, 'கோயில் அர்ச்சனை & திருமணப் பொருத்த அடிப்படை', hasTamilFont);
+    writeLine(doc, `நட்சத்திரம்: ${prof.nakTamil} (பாதம் ${chart.panchangamAtBirth.nakshatraPada})`, hasTamilFont);
+    writeLine(doc, `இராசி: ${chart.moonSign.tamilName}`, hasTamilFont);
+    writeLine(doc, `இலக்கினம்: ${chart.lagna.signTamil}`, hasTamilFont);
+    writeLine(doc, `மிருகம் (யோனி): ${prof.animal}`, hasTamilFont);
+    writeLine(doc, `பக்ஷி: ${prof.pakshi}`, hasTamilFont);
+    writeLine(doc, `விருட்சம் (மரம்): ${prof.tree}`, hasTamilFont);
+    writeLine(doc, `ரச்சு: ${prof.rajju}`, hasTamilFont);
+    writeLine(doc, `நாடி: ${prof.nadi}`, hasTamilFont);
+    writeLine(doc, `கணம்: ${prof.ganam}`, hasTamilFont);
+
+    // PAGE 4: Lagna Palan, Vahana Rasi & Manai Rasi
+    doc.addPage();
+    addHeader(doc, `லக்கினப் பலன், வாகன இராசி & மனை இராசி – ${chart.input.name}`, language, hasTamilFont);
+    writeSectionHeading(doc, `லக்கினப் பலன் (${chart.lagna.signTamil})`, hasTamilFont);
+    writeLine(doc, prof.lucky.lagnaTrait, hasTamilFont);
+    writeSectionHeading(doc, 'மனை இராசி (வாஸ்து வழிகாட்டுதல்)', hasTamilFont);
+    writeLine(doc, prof.lucky.houseFacing, hasTamilFont);
+    writeLine(doc, 'பூஜை அறை வடகிழக்கு (ஈசானியம்) திசையிலும், சமையலறை தென்கிழக்கு (அக்கினி மூலை) திசையிலும் அமைப்பது மங்களகரமானது.', hasTamilFont);
+    writeSectionHeading(doc, 'பகைநாள் / கர்ப்பநாள் குறிப்பு', hasTamilFont);
+    writeLine(doc, 'ஜாதகர் பிறந்த கிழமை மற்றும் சந்திராஷ்டம நாட்களில் புதிய சுபகாரியங்கள், நீண்ட பயணங்கள் மற்றும் முக்கிய ஒப்பந்தங்களைத் தவிர்த்து சுப ஹோரையில் தொடங்குவது உத்தமம்.', hasTamilFont);
+
+    // PAGE 5: Charts + Padasaram
+    doc.addPage();
+    addHeader(doc, `இராசி, நவாம்ச சக்கரங்கள் & பாதசாரம் – ${chart.input.name}`, language, hasTamilFont);
+    writeSectionHeading(doc, 'தென்னிந்திய இராசி மற்றும் நவாம்ச சக்கரங்கள்', hasTamilFont);
+    const chartY = doc.y + 4;
+    const d9Entries = chart.divisionalCharts['D9'] || [];
+    drawSouthIndianChart(doc, 48, chartY, 200, 'இராசி (D1)', chart.planets.map((p) => ({ planet: p.planet, signIndex: p.signIndex })), chart.lagna.signIndex, hasTamilFont);
+    drawSouthIndianChart(doc, 310, chartY, 200, 'நவாம்சம் (D9)', d9Entries, d9Entries.find((x) => x.planet === 'Lagna')?.signIndex, hasTamilFont);
+    doc.y = chartY + 212;
+
+    writeSectionHeading(doc, 'பாதசார அட்டவணை & கிரக நிலைகள்', hasTamilFont);
+    for (const p of chart.planets) {
+      if (doc.y > 745) doc.addPage();
+      const dig = TAMIL_DIGNITY_FULL[p.dignity] || p.dignity;
+      const line = `${(TAMIL_PLANETS_PDF[p.planet] || p.planet)} | ${p.signTamil} (${p.degreeFormatted}) | பாதம் ${p.houseNumber} | ${toTamilNakPdf(p.nakshatra)} (${p.pada}) | ${dig} | ${p.isRetrograde ? 'வக்ரம்' : 'நேர்கதி'}${p.isCombust ? ' அஸ்தங்கம்' : ''} | ${p.shadbalaRupas} ரூ`;
+      writeLine(doc, line, hasTamilFont, { size: 8.5 });
+    }
+
+    // PAGES 6..13: Ashtakavarga (7 Planets + Sarvashtakavarga = 8 Pages)
+    const sav = chart.ashtakavarga?.sarvashtakavarga || Array(12).fill(28);
+    const bhinna = chart.ashtakavarga?.bhinnashtakavarga || {};
+    const planetKeys = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
+    for (const pk of planetKeys) {
+      doc.addPage();
+      const pTam = TAMIL_PLANETS_PDF[pk] || pk;
+      addHeader(doc, `${pTam} அஷ்டவர்க்கப் பரல் – ${chart.input.name}`, language, hasTamilFont);
+      writeSectionHeading(doc, `${pTam} பின்னாஷ்டவர்க்கப் பரல்கள் (12 இராசிகள்)`, hasTamilFont);
+      const arr = bhinna[pk] || Array(12).fill(4);
+      const total = arr.reduce((a: number, b: number) => a + b, 0);
+      arr.forEach((val: number, sIdx: number) => {
+        writeLine(doc, `${RASIS[sIdx].tamilName}: ${val} பரல்கள்`, hasTamilFont, { size: 10 });
+      });
+      doc.moveDown(0.5);
+      writeLine(doc, `ஆக மொத்த ${pTam} அஷ்டவர்க்கப் பரல்: ${total}`, hasTamilFont, { size: 11, color: '#78350F' });
+      const east = arr[0] + arr[4] + arr[8];
+      const south = arr[1] + arr[5] + arr[9];
+      const west = arr[2] + arr[6] + arr[10];
+      const north = arr[3] + arr[7] + arr[11];
+      writeLine(doc, `திசைப்பரல் — கிழக்கு: ${east} | தெற்கு: ${south} | மேற்கு: ${west} | வடக்கு: ${north}`, hasTamilFont, { size: 9.5 });
+    }
+
+    doc.addPage();
+    addHeader(doc, `சர்வாஷ்டவர்க்கம் (சருவாங்கம்) – ${chart.input.name}`, language, hasTamilFont);
+    writeSectionHeading(doc, '12 இராசிகளின் மொத்த சர்வாஷ்டவர்க்கப் பரல்கள்', hasTamilFont);
+    const savTotal = sav.reduce((a: number, b: number) => a + b, 0);
+    sav.forEach((val: number, sIdx: number) => {
+      writeLine(doc, `${RASIS[sIdx].tamilName}: ${val} பரல்கள் ${val >= 30 ? '(சிறந்த பலம்)' : val >= 25 ? '(நடுத்தர பலம்)' : '(கவனம் தேவை)'}`, hasTamilFont, { size: 10 });
+    });
+    doc.moveDown(0.5);
+    writeLine(doc, `ஆக மொத்த சர்வாஷ்டவர்க்கப் பரல்கள்: ${savTotal}`, hasTamilFont, { size: 11, color: '#78350F' });
+
+    // PAGES 14..42+: Complete 9 Mahadashas x 9 Bhuktis (3 Bhuktis per page = 27 pages -> Total 41+ pages!)
+    for (let i = 0; i < allBhuktis.length; i += 3) {
+      doc.addPage();
+      const first = allBhuktis[i];
+      addHeader(doc, `மகாதிசை & புத்தி பலன்கள்: ${first.dashaTamil} திசை`, language, hasTamilFont);
+      const chunk = allBhuktis.slice(i, i + 3);
+      for (const b of chunk) {
+        writeSectionHeading(doc, `${b.dashaTamil} திசையில் ${b.bhuktiTamil} புத்தி (${b.durationText})`, hasTamilFont);
+        writeLine(doc, `கால அளவு: ${b.startDate} முதல் ${b.endDate} வரை`, hasTamilFont, { size: 9.5, color: '#78350F' });
+        writeLine(doc, `பலன்: ${b.predictionText}`, hasTamilFont, { size: 9.5 });
+        writeLine(doc, `பரிகாரம்: ${b.remedyText}`, hasTamilFont, { size: 9, color: '#374151' });
+        doc.moveDown(0.4);
+      }
+    }
+
+    // FINAL PAGE: Yogas & Doshas
+    doc.addPage();
+    addHeader(doc, `யோகம் மற்றும் தோஷ ஆய்வு – ${chart.input.name}`, language, hasTamilFont);
+    writeSectionHeading(doc, 'முக்கிய யோகங்கள்', hasTamilFont);
+    for (const y of chart.yogas) {
+      if (doc.y > 745) doc.addPage();
+      writeLine(doc, `• ${y.name} [${y.present ? y.strength : 'இல்லை'}]: ${y.description}`, hasTamilFont, { size: 9 });
+    }
+    writeSectionHeading(doc, 'தோஷ ஆய்வு மற்றும் பரிகாரம்', hasTamilFont);
+    for (const ds of chart.doshas) {
+      if (doc.y > 745) doc.addPage();
+      writeLine(doc, `• ${ds.name} (${ds.present ? 'உள்ளது' : 'இல்லை'} - ${ds.severity}): ${ds.description}`, hasTamilFont, { size: 9 });
+    }
+
+    return finalizeWithPageNumbers(doc, hasTamilFont);
   }
 
-  writeSectionHeading(doc, isTa ? 'தென்னிந்திய இராசி மற்றும் நவாம்ச சக்கரங்கள்' : 'South Indian Rasi (D1) & Navamsa (D9) Charts', hasTamilFont);
+  addHeader(doc, title, language, hasTamilFont);
+
+  writeSectionHeading(doc, 'Birth Details', hasTamilFont);
+  writeLine(doc, `Name: ${chart.input.name} | Date: ${chart.input.birthDate} | Time: ${chart.input.birthTime}`, hasTamilFont);
+  writeLine(doc, `Place: ${chart.input.birthPlace} | Method: ${chart.calculationMethod} (${chart.ayanamsa})`, hasTamilFont);
+  writeLine(doc, `Lagna: ${chart.lagna.signName} (${chart.lagna.degreeInSign.toFixed(2)}°) | Moon: ${chart.moonSign.name} | Nakshatra: ${chart.panchangamAtBirth.nakshatra} (Pada ${chart.panchangamAtBirth.nakshatraPada})`, hasTamilFont);
+  writeLine(doc, `Tithi: ${chart.panchangamAtBirth.tithi} | Yogam: ${chart.panchangamAtBirth.yogam} | Karanam: ${chart.panchangamAtBirth.karanam}`, hasTamilFont);
+
+  writeSectionHeading(doc, 'South Indian Rasi (D1) & Navamsa (D9) Charts', hasTamilFont);
   const chartY = doc.y + 4;
   const d9Entries = chart.divisionalCharts['D9'] || [];
-  drawSouthIndianChart(doc, 48, chartY, 210, isTa ? 'இராசி (D1)' : 'Rasi (D1)', chart.planets.map((p) => ({ planet: p.planet, signIndex: p.signIndex })), chart.lagna.signIndex, hasTamilFont);
-  drawSouthIndianChart(doc, 310, chartY, 210, isTa ? 'நவாம்சம் (D9)' : 'Navamsa (D9)', d9Entries, d9Entries.find((x) => x.planet === 'Lagna')?.signIndex, hasTamilFont);
+  drawSouthIndianChart(doc, 48, chartY, 210, 'Rasi (D1)', chart.planets.map((p) => ({ planet: p.planet, signIndex: p.signIndex })), chart.lagna.signIndex, hasTamilFont);
+  drawSouthIndianChart(doc, 310, chartY, 210, 'Navamsa (D9)', d9Entries, d9Entries.find((x) => x.planet === 'Lagna')?.signIndex, hasTamilFont);
   doc.y = chartY + 220;
 
-  writeSectionHeading(doc, isTa ? 'கிரக நிலைகள்' : 'Planetary Positions', hasTamilFont);
+  writeSectionHeading(doc, 'Planetary Positions', hasTamilFont);
   for (const p of chart.planets) {
     if (doc.y > 745) doc.addPage();
-    const line = isTa
-      ? `${(TAMIL_PLANETS_PDF[p.planet] || p.planet)} | ${p.signTamil} (${p.degreeFormatted}) | பாதம் ${p.houseNumber} | ${toTamilNakPdf(p.nakshatra)} (பாதம் ${p.pada}) | ${p.isRetrograde ? 'வக்ரம்' : 'நேர்கதி'}${p.isCombust ? ' அஸ்தங்கம்' : ''} | ${p.shadbalaRupas} ரூ`
-      : `${p.planet.padEnd(9)} | ${p.signName} (${p.degreeFormatted}) | House ${p.houseNumber} | ${p.nakshatra} (${p.pada}) | ${p.isRetrograde ? 'R' : 'D'}${p.isCombust ? ' C' : ''} | ${p.shadbalaRupas} Rupas`;
+    const line = `${p.planet.padEnd(9)} | ${p.signName} (${p.degreeFormatted}) | House ${p.houseNumber} | ${p.nakshatra} (${p.pada}) | ${p.isRetrograde ? 'R' : 'D'}${p.isCombust ? ' C' : ''} | ${p.shadbalaRupas} Rupas`;
     writeLine(doc, line, hasTamilFont, { size: 8.5 });
   }
 
-  writeSectionHeading(doc, isTa ? 'விம்சோத்தரி தசா புக்தி' : 'Vimshottari Dasha & Bhukti', hasTamilFont);
+  writeSectionHeading(doc, 'Vimshottari Dasha & Bhukti', hasTamilFont);
   for (const d of chart.dashas.slice(0, 6)) {
     if (doc.y > 745) doc.addPage();
-    const dashaLine = isTa
-      ? `${d.tamilName || TAMIL_PLANETS_PDF[d.planet] || d.planet} மகா தசை: ${d.startDate} முதல் ${d.endDate} (${d.years} ஆண்டுகள்)`
-      : `${d.planet} Maha Dasha: ${d.startDate} to ${d.endDate} (${d.years} yrs)`;
+    const dashaLine = `${d.planet} Maha Dasha: ${d.startDate} to ${d.endDate} (${d.years} yrs)`;
     writeLine(doc, dashaLine, hasTamilFont, { size: 9, color: '#78350F' });
     const bhuktiSummary = d.bhuktis
       .slice(0, 3)
-      .map((b) => `${isTa ? (TAMIL_PLANETS_PDF[b.planet] || b.planet) : b.planet} (${b.startDate}..${b.endDate})`)
+      .map((b) => `${b.planet} (${b.startDate}..${b.endDate})`)
       .join(', ');
-    if (bhuktiSummary) writeLine(doc, `  ${isTa ? 'புக்திகள்' : 'Bhuktis'}: ${bhuktiSummary}`, hasTamilFont, { size: 8 });
+    if (bhuktiSummary) writeLine(doc, `  Bhuktis: ${bhuktiSummary}`, hasTamilFont, { size: 8 });
   }
 
-  writeSectionHeading(doc, isTa ? 'யோகம் மற்றும் தோஷம்' : 'Yogas & Doshas', hasTamilFont);
+  writeSectionHeading(doc, 'Yogas & Doshas', hasTamilFont);
   for (const y of chart.yogas.slice(0, 6)) {
     if (doc.y > 745) doc.addPage();
-    writeLine(doc, `• ${y.name} [${y.present ? y.strength : (isTa ? 'இல்லை' : 'Not Formed')}]: ${y.description}`, hasTamilFont, { size: 8.5 });
+    writeLine(doc, `• ${y.name} [${y.present ? y.strength : 'Not Formed'}]: ${y.description}`, hasTamilFont, { size: 8.5 });
   }
   for (const ds of chart.doshas.slice(0, 4)) {
     if (doc.y > 745) doc.addPage();
-    writeLine(doc, `• ${ds.name} (${ds.present ? (isTa ? 'உள்ளது' : 'Present') : (isTa ? 'இல்லை' : 'Absent')} - ${ds.severity}): ${ds.description}`, hasTamilFont, { size: 8.5 });
+    writeLine(doc, `• ${ds.name} (${ds.present ? 'Present' : 'Absent'} - ${ds.severity}): ${ds.description}`, hasTamilFont, { size: 8.5 });
   }
 
   return finalizeWithPageNumbers(doc, hasTamilFont);

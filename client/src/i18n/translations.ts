@@ -208,7 +208,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationSet> = {
     },
     login: {
       subtitle: 'PROFESSIONAL EDITION • ANCIENT WISDOM. INTELLIGENT ASTROLOGY.',
-      quickRole: 'Quick Role Access (Demo Password: Vakya@2026)',
+      quickRole: 'அங்கீகரிக்கப்பட்ட உள்நுழைவு',
       authenticating: 'Authenticating...',
       button: 'Sign In to VAKYA ASTRO',
     },
@@ -385,7 +385,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationSet> = {
     },
     login: {
       subtitle: 'தொழில்முறை பதிப்பு • பண்டைய ஞானம். நுண்ணறிவு ஜோதிடம்.',
-      quickRole: 'விரைவு உள்நுழைவு (மாதிரி கடவுச்சொல்: Vakya@2026)',
+      quickRole: 'அங்கீகரிக்கப்பட்ட உள்நுழைவு',
       authenticating: 'சரிபார்க்கப்படுகிறது...',
       button: 'வாக்கிய ஆஸ்ட்ரோவில் உள்நுழைக',
     },
@@ -562,7 +562,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationSet> = {
     },
     login: {
       subtitle: 'THOZHILMURAI PATHIPPU • PAZHAYA GNANAM. ARIVIYAL JOTHIDAM.',
-      quickRole: 'Viraivu Ulnuzhaivu (Kadavuchol: Vakya@2026)',
+      quickRole: 'அங்கீகரிக்கப்பட்ட உள்நுழைவு',
       authenticating: 'Sari paarkkirathu...',
       button: 'VAKYA ASTRO Ulla Sellavum',
     },

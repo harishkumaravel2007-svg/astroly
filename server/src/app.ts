@@ -42,6 +42,16 @@ import {
   validateStrongPassword,
 } from './services/securityService.js';
 import {
+  createReadOnlyShareToken,
+  revokeShareToken,
+  sanitizeSharedChart,
+  verifyReadOnlyShareToken,
+} from './services/shareService.js';
+import {
+  extractBirthDetailsFromDocument,
+  transcribeAndParseTamilVoice,
+} from './services/horoscopeInputService.js';
+import {
   buildOtpAuthUri,
   generateBase32Secret,
   generateRecoveryCodes,
@@ -932,6 +942,175 @@ app.get('/api/jathagam/recent', requireAuth, requirePermission('horoscopes:read'
       chartData: JSON.parse(c.chartDataJson),
     })),
   });
+});
+
+// ==========================================
+// SECURE READ-ONLY HOROSCOPE SHARING
+// ==========================================
+app.post('/api/jathagam/share', requireAuth, requirePermission('horoscopes:read'), async (req, res) => {
+  const parsed = z
+    .object({
+      chartId: z.string().min(1),
+      expiresInHours: z.number().int().min(1).max(720).default(168),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const chart = await prisma.horoscopeChart.findUnique({ where: { id: parsed.data.chartId } });
+  if (!chart) return res.status(404).json({ error: 'Horoscope chart not found.' });
+
+  const created = createReadOnlyShareToken(chart.id, parsed.data.expiresInHours);
+  await logAudit(req.user!.id, 'SHARE_CHART', 'HoroscopeChart', chart.id, `jti=${created.jti}`, req.ip);
+  res.status(201).json({
+    sharePath: `/share/${created.token}`,
+    jti: created.jti,
+    expiresAt: created.expiresAt,
+  });
+});
+
+app.post('/api/jathagam/share/revoke', requireAuth, requirePermission('horoscopes:read'), async (req, res) => {
+  const parsed = z.object({ jti: z.string().min(8) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  await revokeShareToken(parsed.data.jti);
+  await logAudit(req.user!.id, 'REVOKE_SHARE_CHART', 'HoroscopeChart', parsed.data.jti, 'Revoked read-only share link', req.ip);
+  res.json({ revoked: true, jti: parsed.data.jti });
+});
+
+app.get('/api/public/share/:token', apiRateLimiter, async (req, res) => {
+  const payload = await verifyReadOnlyShareToken(String(req.params.token || ''));
+  if (!payload) {
+    return res.status(401).json({ error: 'இந்தப் பகிர்வு இணைப்பு செல்லுபடியாகாதது அல்லது காலாவதியானது.' });
+  }
+
+  const chart = await prisma.horoscopeChart.findUnique({ where: { id: payload.chartId } });
+  if (!chart) {
+    return res.status(404).json({ error: 'ஜாதகப் பதிவு கிடைக்கவில்லை.' });
+  }
+
+  const parsedChart = JSON.parse(chart.chartDataJson);
+  res.json({
+    chart: sanitizeSharedChart(parsedChart, {
+      calculationMethod: chart.calculationMethod,
+      createdAt: chart.createdAt,
+    }),
+    expiresAt: new Date(payload.exp * 1000).toISOString(),
+  });
+});
+
+// ==========================================
+// SMART HOROSCOPE INPUT: OCR, VOICE & PRIVATE ATTACHMENTS
+// ==========================================
+const ALLOWED_ATTACHMENT_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+
+app.post('/api/jathagam/ocr', requireAuth, requirePermission('horoscopes:write'), async (req, res) => {
+  const parsed = z
+    .object({
+      mimeType: z.string().refine((m) => ALLOWED_ATTACHMENT_MIMES.includes(m), 'Unsupported file type'),
+      contentBase64: z.string().min(10),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const buf = Buffer.from(parsed.data.contentBase64, 'base64');
+  if (buf.length > MAX_ATTACHMENT_BYTES) {
+    return res.status(413).json({ error: 'கோப்பு அளவு 8 MB-ஐ விடக் குறைவாக இருக்க வேண்டும்.' });
+  }
+
+  const result = await extractBirthDetailsFromDocument(parsed.data);
+  await logAudit(req.user!.id, 'JATHAGAM_OCR', 'HoroscopeInput', 'ocr', `provider=${result.providerUsed}`, req.ip);
+  res.json(result);
+});
+
+app.post('/api/jathagam/voice-transcribe', requireAuth, requirePermission('horoscopes:write'), async (req, res) => {
+  const parsed = z
+    .object({
+      mimeType: z.string().optional(),
+      audioBase64: z.string().optional(),
+      transcriptText: z.string().optional(),
+    })
+    .refine((d) => Boolean(d.audioBase64 || d.transcriptText), 'Audio or transcriptText is required')
+    .safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  if (parsed.data.audioBase64) {
+    const buf = Buffer.from(parsed.data.audioBase64, 'base64');
+    if (buf.length > MAX_ATTACHMENT_BYTES) {
+      return res.status(413).json({ error: 'ஒலிப் பதிவு அளவு 8 MB-ஐ விடக் குறைவாக இருக்க வேண்டும்.' });
+    }
+  }
+
+  const result = await transcribeAndParseTamilVoice(parsed.data);
+  await logAudit(req.user!.id, 'JATHAGAM_VOICE_STT', 'HoroscopeInput', 'voice', `provider=${result.providerUsed}`, req.ip);
+  res.json(result);
+});
+
+app.post('/api/jathagam/attachments/upload', requireAuth, requirePermission('horoscopes:write'), async (req, res) => {
+  const parsed = z
+    .object({
+      customerId: z.string().optional(),
+      fileName: z.string().min(1).max(160),
+      mimeType: z.string().refine((m) => ALLOWED_ATTACHMENT_MIMES.includes(m), 'Unsupported attachment type'),
+      contentBase64: z.string().min(10),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const buf = Buffer.from(parsed.data.contentBase64, 'base64');
+  if (buf.length > MAX_ATTACHMENT_BYTES) {
+    return res.status(413).json({ error: 'இணைப்பு அளவு 8 MB-ஐ விடக் குறைவாக இருக்க வேண்டும்.' });
+  }
+
+  const custId = parsed.data.customerId || req.user!.id;
+  try {
+    const uploaded = await uploadPrivateObject({
+      bucket: 'customer-documents',
+      customerId: custId,
+      fileName: parsed.data.fileName,
+      mimeType: parsed.data.mimeType,
+      buffer: buf,
+    });
+    await logAudit(req.user!.id, 'HOROSCOPE_ATTACHMENT_UPLOAD', 'Storage', uploaded.objectPath, `${uploaded.sizeBytes} bytes`, req.ip);
+    return res.status(201).json(uploaded);
+  } catch (err: any) {
+    if (err instanceof SupabaseStorageError && err.code === 'SUPABASE_NOT_CONFIGURED') {
+      const attachDir = path.resolve(process.cwd(), 'storage', 'attachments', custId);
+      fs.mkdirSync(attachDir, { recursive: true });
+      const safeName = `${Date.now()}_${path.basename(parsed.data.fileName).replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      fs.writeFileSync(path.join(attachDir, safeName), buf);
+      const objectPath = `customers/${custId}/${safeName}`;
+      await logAudit(req.user!.id, 'HOROSCOPE_ATTACHMENT_UPLOAD', 'LocalStorage', objectPath, `${buf.length} bytes`, req.ip);
+      return res.status(201).json({ bucket: 'customer-documents', objectPath, sizeBytes: buf.length, mimeType: parsed.data.mimeType });
+    }
+    const status = err instanceof SupabaseStorageError ? err.status : 500;
+    return res.status(status).json({ error: err?.message || 'Attachment upload failed' });
+  }
+});
+
+app.get('/api/jathagam/attachments/download', requireAuth, requirePermission('horoscopes:read'), async (req, res) => {
+  const objectPath = String(req.query.objectPath || '');
+  const customerId = req.query.customerId ? String(req.query.customerId) : req.user!.id;
+  if (!objectPath) return res.status(400).json({ error: 'objectPath is required' });
+
+  try {
+    assertCustomerObjectScope('customer-documents', objectPath, customerId);
+    const buf = await downloadPrivateObject('customer-documents', objectPath);
+    res.setHeader('Content-Disposition', `attachment; filename="${path.basename(objectPath)}"`);
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.send(buf);
+  } catch (err: any) {
+    if (err instanceof SupabaseStorageError && err.code === 'SUPABASE_NOT_CONFIGURED') {
+      const localPath = path.resolve(process.cwd(), 'storage', 'attachments', customerId, path.basename(objectPath));
+      if (fs.existsSync(localPath)) {
+        res.setHeader('Content-Disposition', `attachment; filename="${path.basename(objectPath)}"`);
+        res.setHeader('Content-Type', 'application/octet-stream');
+        return res.send(fs.readFileSync(localPath));
+      }
+    }
+    const status = err instanceof SupabaseStorageError ? err.status : 404;
+    res.status(status).json({ error: err?.message || 'Attachment not found' });
+  }
 });
 
 // ==========================================
