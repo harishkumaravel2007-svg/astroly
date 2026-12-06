@@ -6,32 +6,43 @@ export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
 
-export async function openProtectedPdf(storagePath: string): Promise<string> {
+export async function fetchProtectedPdfBlob(storagePath: string): Promise<{ blob: Blob; fileName: string; url: string }> {
   const fileName = storagePath.split('/').pop() || 'vakya-jathagam.pdf';
   const res = await apiRequest<{ ticket: string }>('/reports/pdf-ticket', {
     method: 'POST',
     body: JSON.stringify({ fileName }),
   });
   const url = `${API_ORIGIN}${storagePath}?ticket=${encodeURIComponent(res.ticket)}`;
-  try {
-    const resp = await fetch(url, { credentials: API_ORIGIN ? 'include' : 'same-origin' });
-    if (resp.ok) {
-      const blob = await resp.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
-      return url;
-    }
-  } catch {
-    // Fallback to direct tab open if blob download fails
+  const resp = await fetch(url, { credentials: API_ORIGIN ? 'include' : 'same-origin' });
+  if (!resp.ok) {
+    throw new Error('அறிக்கை PDF கோப்பைப் பதிவிறக்க முடியவில்லை.');
   }
-  window.open(url, '_blank');
-  return url;
+  const blob = await resp.blob();
+  return { blob, fileName, url };
+}
+
+export async function openProtectedPdf(storagePath: string): Promise<string> {
+  try {
+    const { blob, fileName, url } = await fetchProtectedPdfBlob(storagePath);
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    return url;
+  } catch {
+    const fileName = storagePath.split('/').pop() || 'vakya-jathagam.pdf';
+    const res = await apiRequest<{ ticket: string }>('/reports/pdf-ticket', {
+      method: 'POST',
+      body: JSON.stringify({ fileName }),
+    });
+    const url = `${API_ORIGIN}${storagePath}?ticket=${encodeURIComponent(res.ticket)}`;
+    window.open(url, '_blank');
+    return url;
+  }
 }
 
 export function setToken(token: string | null) {

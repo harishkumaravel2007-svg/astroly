@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Copy, Download, Printer, Share2, ShieldCheck, Sparkles, XCircle } from 'lucide-react';
+import { Copy, Download, Image as ImageIcon, Printer, Share2, ShieldCheck, Sparkles, XCircle } from 'lucide-react';
 import { AiChatWidget } from '../components/AiChatWidget';
+import { PdfGalleryModal } from '../components/PdfGalleryModal';
 import { SmartBirthPatch, SmartHoroscopeInputPanel } from '../components/SmartHoroscopeInputPanel';
 import { SouthIndianChart } from '../components/SouthIndianChart';
 import { getT } from '../i18n/translations';
 import { toTamilDignity, toTamilLocation, toTamilMonth, toTamilNakshatra, toTamilPlanet } from '../i18n/tamilLabels';
-import { apiRequest, openProtectedPdf } from '../services/api';
+import { apiRequest, fetchProtectedPdfBlob, openProtectedPdf } from '../services/api';
 import { AppLanguage, AyanamsaType, CalculationMethod, JathagamData, LocationPreset } from '../types/astro';
 
 interface Props {
@@ -42,6 +43,8 @@ export const JathagamPage: React.FC<Props> = ({
   const [shareUrl, setShareUrl] = useState('');
   const [shareJti, setShareJti] = useState('');
   const [shareMsg, setShareMsg] = useState('');
+  const [galleryModalOpen, setGalleryModalOpen] = useState(false);
+  const [galleryPdfBlob, setGalleryPdfBlob] = useState<Blob | null>(null);
 
   const handlePlaceChange = (locName: string) => {
     setBirthPlace(locName);
@@ -143,6 +146,32 @@ export const JathagamPage: React.FC<Props> = ({
         }),
       });
       await openProtectedPdf(res.report.storagePath);
+      setShareMsg('முழுமையான தமிழ் சாதக PDF அறிக்கை உங்கள் சாதனத்தின் பதிவிறக்கங்கள் (Downloads / Files) கோப்புறையில் சேமிக்கப்பட்டது.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSavePagesAsImages = async () => {
+    if (!activeChart) return;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await apiRequest<{ report: { storagePath: string } }>('/reports/pdf', {
+        method: 'POST',
+        body: JSON.stringify({
+          reportType: 'JATHAGAM',
+          language: 'ta',
+          title: `சாதகம் - ${activeChart.input.name}`,
+          chartId: activeChartId ?? undefined,
+          payload: activeChart,
+        }),
+      });
+      const { blob } = await fetchProtectedPdfBlob(res.report.storagePath);
+      setGalleryPdfBlob(blob);
+      setGalleryModalOpen(true);
+    } catch (err: any) {
+      setError(err?.message || 'சாதகப் பக்கங்களைப் படங்களாகத் தயாரிக்க முடியவில்லை.');
     } finally {
       setLoading(false);
     }
@@ -169,9 +198,18 @@ export const JathagamPage: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={handlePdf}
-                className="flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs text-[#FBF8F1]"
+                disabled={loading}
+                className="flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs text-[#FBF8F1] disabled:opacity-50"
               >
-                <Download className="h-3.5 w-3.5 text-[#D4AF37]" /> {t.common.exportPdf}
+                <Download className="h-3.5 w-3.5 text-[#D4AF37]" /> சாதக அறிக்கையைப் பதிவிறக்குக
+              </button>
+              <button
+                type="button"
+                onClick={handleSavePagesAsImages}
+                disabled={loading}
+                className="flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#121B31] px-3 py-1.5 text-xs text-[#D4AF37] disabled:opacity-50"
+              >
+                <ImageIcon className="h-3.5 w-3.5" /> சாதகப் பக்கங்களைப் படங்களாகச் சேமிக்க
               </button>
               <button
                 type="button"
@@ -478,6 +516,13 @@ export const JathagamPage: React.FC<Props> = ({
           <AiChatWidget module="jathagam" activeChart={activeChart} activeChartId={activeChartId} language={language} />
         </>
       )}
+
+      <PdfGalleryModal
+        open={galleryModalOpen}
+        pdfBlob={galleryPdfBlob}
+        chartName={activeChart?.input.name || 'jathagam'}
+        onClose={() => setGalleryModalOpen(false)}
+      />
     </div>
   );
 };

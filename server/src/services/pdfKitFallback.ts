@@ -6,7 +6,14 @@ import { JathagamResult } from '../engines/jathagamService.js';
 import { MarriageMatchingResult } from '../engines/marriageService.js';
 import { PanchangamResult } from '../engines/panchangamService.js';
 import type { PdfLanguage } from './pdfService.js';
-import { buildAll81Bhuktis, getTraditionalProfile, TAMIL_DIGNITY_FULL } from './traditionalJathagamBook.js';
+import {
+  buildAll81Bhuktis,
+  buildLifePredictionChapters,
+  buildPlanetaryAspectsList,
+  buildTwelveHousesAnalysis,
+  getTraditionalProfile,
+  TAMIL_DIGNITY_FULL,
+} from './traditionalJathagamBook.js';
 
 const FONT_DIR = path.resolve(process.cwd(), 'assets', 'fonts');
 const LATIN_FONT = path.join(FONT_DIR, 'NotoSans-Regular.ttf');
@@ -118,7 +125,10 @@ function finalizeWithPageNumbers(doc: PDFKit.PDFDocument, hasTamilFont: boolean)
     const range = doc.bufferedPageRange();
     for (let i = range.start; i < range.start + range.count; i++) {
       doc.switchToPage(i);
-      const footer = `VAKYA ASTRO – Page ${i + 1} of ${range.count}`;
+      const isTamilDoc = hasTamil(String((doc as any).info?.Title || ''));
+      const footer = isTamilDoc
+        ? `வாக்கிய அஸ்ட்ரோ – பக்கம் ${i + 1} / ${range.count}`
+        : `VAKYA ASTRO – Page ${i + 1} of ${range.count}`;
       setFontForText(doc, footer, hasTamilFont);
       doc.fontSize(8).fillColor('#6b7280').text(footer, 36, 800, { width: 523, align: 'center', lineBreak: false });
     }
@@ -198,6 +208,10 @@ export async function generateJathagamPdfKit(chart: JathagamResult, language: Pd
   if (isTa) {
     const prof = getTraditionalProfile(chart);
     const allBhuktis = buildAll81Bhuktis(chart);
+    const houses12 = buildTwelveHousesAnalysis(chart);
+    const aspectsList = buildPlanetaryAspectsList(chart);
+    const lifeChapters = buildLifePredictionChapters(chart);
+    const currentBhukti = allBhuktis.find((b) => b.isCurrent);
 
     // PAGE 1: Traditional Tamil Cover Page
     addHeader(doc, title, language, hasTamilFont);
@@ -216,6 +230,34 @@ export async function generateJathagamPdfKit(chart: JathagamResult, language: Pd
     writeLine(doc, `கணித முறை: ${chart.calculationMethod === 'VAKYA' ? 'பாரம்பரிய வாக்கிய பஞ்சாங்கம்' : 'திருக்கணித பஞ்சாங்கம்'}`, hasTamilFont, { size: 10 });
     doc.moveDown(2);
     writeLine(doc, 'சுபம் — தெய்வ அருளால் சகல சௌபாக்கியமும் உண்டாகுக', hasTamilFont, { size: 11, color: '#78350F', align: 'center' });
+
+    // PAGE 2: Table of Contents (பொருளடக்கம்)
+    doc.addPage();
+    addHeader(doc, `பொருளடக்கம் – ${chart.input.name}`, language, hasTamilFont);
+    writeSectionHeading(doc, 'ஜாதக அறிக்கை அத்தியாயங்கள்', hasTamilFont);
+    [
+      '1. ஜெனன ஜாதக முகப்பு மற்றும் அடிப்படை விவரம்',
+      '2. பொருளடக்கம்',
+      '3. தினசுத்தி, சகார்ப்பதம் மற்றும் பஞ்சாங்க விவரம்',
+      '4. அதிர்ஷ்டம், கோயில் அர்ச்சனை மற்றும் பொருத்த அடிப்படை',
+      '5. இலக்கினப் பலன், நட்சத்திரப் பாதம், மனை மற்றும் வாகன இராசி',
+      '6. தென்னிந்திய இராசி, நவாம்ச சக்கரங்கள் மற்றும் பாதசார அட்டவணை',
+      '7. பன்னிரண்டு பாவகப் பலன்கள் மற்றும் கிரகப் பார்வைகள்',
+      '8. வாழ்க்கைப் பலன் அத்தியாயங்கள் (கல்வி, தொழில், திருமணம், ஆன்மீகம்)',
+      '9. சப்தவர்க்க / அஷ்டவர்க்கப் பரல்கள் (7 கோள்கள் + சர்வாஷ்டவர்க்கம்)',
+      '10. விம்சோத்தரி மகாதிசை மற்றும் 81 புத்தி விரிவான பலன்கள்',
+      '11. யோகம், தோஷம், பரிகாரங்கள் மற்றும் நிறைவுரை',
+    ].forEach((tocLine) => writeLine(doc, tocLine, hasTamilFont, { size: 10.5 }));
+    if (currentBhukti) {
+      doc.moveDown(0.8);
+      writeSectionHeading(doc, 'தற்போதைய தசா புத்தி நிலை', hasTamilFont);
+      writeLine(
+        doc,
+        `நடப்பு: ${currentBhukti.dashaTamil} திசையில் ${currentBhukti.bhuktiTamil} புத்தி (${currentBhukti.startDate} முதல் ${currentBhukti.endDate} வரை)`,
+        hasTamilFont,
+        { size: 10, color: '#78350F' }
+      );
+    }
 
     // PAGE 2: Dhinachuththi & Panchanga Details
     doc.addPage();
@@ -282,8 +324,37 @@ export async function generateJathagamPdfKit(chart: JathagamResult, language: Pd
     for (const p of chart.planets) {
       if (doc.y > 745) doc.addPage();
       const dig = TAMIL_DIGNITY_FULL[p.dignity] || p.dignity;
-      const line = `${(TAMIL_PLANETS_PDF[p.planet] || p.planet)} | ${p.signTamil} (${p.degreeFormatted}) | பாதம் ${p.houseNumber} | ${toTamilNakPdf(p.nakshatra)} (${p.pada}) | ${dig} | ${p.isRetrograde ? 'வக்ரம்' : 'நேர்கதி'}${p.isCombust ? ' அஸ்தங்கம்' : ''} | ${p.shadbalaRupas} ரூ`;
-      writeLine(doc, line, hasTamilFont, { size: 8.5 });
+      writeLine(doc, `${(TAMIL_PLANETS_PDF[p.planet] || p.planet)} | ${p.signTamil} (${p.degreeFormatted}) | ${p.houseNumber}-ஆம் பாவகம் | ${toTamilNakPdf(p.nakshatra)} (பாதம் ${p.pada}) | ${dig} | ${p.isRetrograde ? 'வக்ரம்' : 'நேர்கதி'}${p.isCombust ? ' அஸ்தங்கம்' : ''} | ${p.shadbalaRupas} ரூ`, hasTamilFont, { size: 8.5 });
+    }
+
+    // TWELVE HOUSES & PLANETARY ASPECTS PAGES
+    doc.addPage();
+    addHeader(doc, `பன்னிரண்டு பாவகப் பலன்கள் (1 முதல் 6 வரை) – ${chart.input.name}`, language, hasTamilFont);
+    for (const h of houses12.slice(0, 6)) {
+      writeSectionHeading(doc, `${h.title} – ${h.signTamil}`, hasTamilFont);
+      writeLine(doc, `இருக்கும் கிரகங்கள்: ${h.occupants}`, hasTamilFont, { size: 9, color: '#78350F' });
+      writeLine(doc, h.interpretation, hasTamilFont, { size: 9.5 });
+    }
+
+    doc.addPage();
+    addHeader(doc, `பன்னிரண்டு பாவகப் பலன்கள் (7 முதல் 12 வரை) – ${chart.input.name}`, language, hasTamilFont);
+    for (const h of houses12.slice(6, 12)) {
+      writeSectionHeading(doc, `${h.title} – ${h.signTamil}`, hasTamilFont);
+      writeLine(doc, `இருக்கும் கிரகங்கள்: ${h.occupants}`, hasTamilFont, { size: 9, color: '#78350F' });
+      writeLine(doc, h.interpretation, hasTamilFont, { size: 9.5 });
+    }
+
+    doc.addPage();
+    addHeader(doc, `கிரகப் பார்வைகள் மற்றும் வாழ்க்கைப் பலன்கள் – ${chart.input.name}`, language, hasTamilFont);
+    writeSectionHeading(doc, 'கிரகப் பார்வை ஆய்வு', hasTamilFont);
+    aspectsList.forEach((line) => writeLine(doc, `• ${line}`, hasTamilFont, { size: 9 }));
+
+    doc.addPage();
+    addHeader(doc, `வாழ்க்கைப் பலன் அத்தியாயங்கள் – ${chart.input.name}`, language, hasTamilFont);
+    for (const ch of lifeChapters) {
+      if (doc.y > 700) doc.addPage();
+      writeSectionHeading(doc, ch.title, hasTamilFont);
+      writeLine(doc, ch.body, hasTamilFont, { size: 9.5 });
     }
 
     // PAGES 6..13: Ashtakavarga (7 Planets + Sarvashtakavarga = 8 Pages)
@@ -334,9 +405,9 @@ export async function generateJathagamPdfKit(chart: JathagamResult, language: Pd
       }
     }
 
-    // FINAL PAGE: Yogas & Doshas
+    // FINAL PAGE: Yogas, Doshas & Summary
     doc.addPage();
-    addHeader(doc, `யோகம் மற்றும் தோஷ ஆய்வு – ${chart.input.name}`, language, hasTamilFont);
+    addHeader(doc, `யோகம், தோஷம் மற்றும் நிறைவுரை – ${chart.input.name}`, language, hasTamilFont);
     writeSectionHeading(doc, 'முக்கிய யோகங்கள்', hasTamilFont);
     for (const y of chart.yogas) {
       if (doc.y > 745) doc.addPage();
@@ -347,6 +418,13 @@ export async function generateJathagamPdfKit(chart: JathagamResult, language: Pd
       if (doc.y > 745) doc.addPage();
       writeLine(doc, `• ${ds.name} (${ds.present ? 'உள்ளது' : 'இல்லை'} - ${ds.severity}): ${ds.description}`, hasTamilFont, { size: 9 });
     }
+    writeSectionHeading(doc, 'நிறைவுரை மற்றும் ஜோதிட வழிகாட்டுதல்', hasTamilFont);
+    writeLine(
+      doc,
+      'இந்த ஜாதக அறிக்கை பாரம்பரிய வாக்கிய பஞ்சாங்கம் மற்றும் ஜோதிட விதிகளின் அடிப்படையில் தயாரிக்கப்பட்ட வழிகாட்டுதலாகும். மனித முயற்சி, நற்செயல் மற்றும் இறை வழிபாடு வாழ்வின் நற்பலன்களை மேம்படுத்தும்.',
+      hasTamilFont,
+      { size: 9.5 }
+    );
 
     return finalizeWithPageNumbers(doc, hasTamilFont);
   }
