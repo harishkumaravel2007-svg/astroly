@@ -28,10 +28,17 @@ export const JathagamPage: React.FC<Props> = ({
   const [name, setName] = useState(activeChart?.input.name || 'அரவிந்த் சுப்பிரமணியன்');
   const [gender, setGender] = useState(activeChart?.input.gender || 'Male');
   const [birthDate, setBirthDate] = useState(activeChart?.input.birthDate || '1994-06-15');
-  const [birthTime, setBirthTime] = useState(activeChart?.input.birthTime || '06:30:00');
+  const [birthTime, setBirthTime] = useState(
+    activeChart?.birthTimeUnknown ? '' : activeChart?.input.birthTime || '06:30:00'
+  );
+  const [birthTimeUnknown, setBirthTimeUnknown] = useState(Boolean(activeChart?.birthTimeUnknown));
   const [birthPlace, setBirthPlace] = useState(activeChart?.input.birthPlace || 'Chennai, India');
-  const [latitude, setLatitude] = useState(activeChart?.input.latitude || 13.0827);
-  const [longitude, setLongitude] = useState(activeChart?.input.longitude || 80.2707);
+  const [placeQuery, setPlaceQuery] = useState(toTamilLocation(activeChart?.input.birthPlace || 'Chennai, India'));
+  const [placeSuggestions, setPlaceSuggestions] = useState<LocationPreset[]>([]);
+  const [showPlaceDropdown, setShowPlaceDropdown] = useState(false);
+  const [placeLookupWarning, setPlaceLookupWarning] = useState('');
+  const [latitude, setLatitude] = useState<number | undefined>(activeChart?.input.latitude || 13.0827);
+  const [longitude, setLongitude] = useState<number | undefined>(activeChart?.input.longitude || 80.2707);
   const [timezone, setTimezone] = useState(activeChart?.input.timezone || 'Asia/Kolkata');
   const [method, setMethod] = useState<CalculationMethod>(activeChart?.calculationMethod || 'VAKYA');
   const [ayanamsa, setAyanamsa] = useState<AyanamsaType>(activeChart?.ayanamsa || 'VAKYA_TRADITIONAL');
@@ -46,13 +53,54 @@ export const JathagamPage: React.FC<Props> = ({
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
   const [galleryPdfBlob, setGalleryPdfBlob] = useState<Blob | null>(null);
 
+  const handlePlaceSelect = (loc: LocationPreset) => {
+    setBirthPlace(loc.name);
+    setPlaceQuery(toTamilLocation(loc.name));
+    setLatitude(loc.latitude);
+    setLongitude(loc.longitude);
+    setTimezone(loc.timezone);
+    setPlaceLookupWarning('');
+    setShowPlaceDropdown(false);
+  };
+
+  const handlePlaceSearchChange = async (val: string) => {
+    setPlaceQuery(val);
+    setBirthPlace(val);
+    setLatitude(undefined);
+    setLongitude(undefined);
+    setShowPlaceDropdown(true);
+    setPlaceLookupWarning('');
+    if (!val.trim()) {
+      setPlaceSuggestions(locations.slice(0, 8));
+      return;
+    }
+    try {
+      const res = await apiRequest<{ locations: LocationPreset[]; found: boolean; message?: string }>(
+        `/locations/search?q=${encodeURIComponent(val.trim())}`
+      );
+      setPlaceSuggestions(res.locations || []);
+      if (!res.found && res.message) {
+        setPlaceLookupWarning(res.message);
+      }
+    } catch {
+      const qLower = val.trim().toLowerCase();
+      setPlaceSuggestions(
+        locations.filter((l) => l.name.toLowerCase().includes(qLower) || toTamilLocation(l.name).toLowerCase().includes(qLower))
+      );
+    }
+  };
+
   const handlePlaceChange = (locName: string) => {
     setBirthPlace(locName);
+    setPlaceQuery(toTamilLocation(locName));
     const found = locations.find((l) => l.name === locName);
     if (found) {
       setLatitude(found.latitude);
       setLongitude(found.longitude);
       setTimezone(found.timezone);
+    } else {
+      setLatitude(undefined);
+      setLongitude(undefined);
     }
   };
 
@@ -113,10 +161,10 @@ export const JathagamPage: React.FC<Props> = ({
           name,
           gender,
           birthDate,
-          birthTime,
-          birthPlace,
-          latitude: Number(latitude),
-          longitude: Number(longitude),
+          birthTime: birthTimeUnknown ? '' : birthTime,
+          birthTimeUnknown,
+          birthPlace: birthPlace.trim() || placeQuery.trim(),
+          ...(typeof latitude === 'number' && typeof longitude === 'number' ? { latitude, longitude } : {}),
           timezone,
           ayanamsa,
           calculationMethod: method,
@@ -305,51 +353,59 @@ export const JathagamPage: React.FC<Props> = ({
             <input
               type="time"
               step="1"
-              required
-              value={birthTime}
+              required={!birthTimeUnknown}
+              disabled={birthTimeUnknown}
+              value={birthTimeUnknown ? '' : birthTime}
               onChange={(e) => setBirthTime(e.target.value)}
-              className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]"
+              className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1] disabled:opacity-45"
             />
+            <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 text-[11px] text-[#EAE2D0]">
+              <input
+                type="checkbox"
+                checked={birthTimeUnknown}
+                onChange={(e) => setBirthTimeUnknown(e.target.checked)}
+                className="accent-[#D4AF37]"
+              />
+              <span>பிறந்த நேரம் தெரியாது</span>
+            </label>
           </div>
-          <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">{t.jathagam.birthPlace}</label>
-            <select
-              value={birthPlace}
-              onChange={(e) => handlePlaceChange(e.target.value)}
+          <div className="relative">
+            <label className="mb-1 block text-[11px] text-[#C9C0AE]">பிறந்த இடம்</label>
+            <input
+              type="text"
+              required
+              value={placeQuery}
+              onFocus={() => {
+                setShowPlaceDropdown(true);
+                if (placeSuggestions.length === 0) setPlaceSuggestions(locations.slice(0, 8));
+              }}
+              onBlur={() => setTimeout(() => setShowPlaceDropdown(false), 180)}
+              onChange={(e) => handlePlaceSearchChange(e.target.value)}
+              placeholder="கிராமம், நகரம், மாவட்டம், மாநிலம் அல்லது நாடு..."
               className={`w-full rounded-lg border bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1] ${
                 uncertainFields.includes('birthPlace') ? 'border-amber-400' : 'border-[#D4AF37]/25'
               }`}
-            >
-              {!locations.some((l) => l.name === birthPlace) && birthPlace && (
-                <option value={birthPlace}>{toTamilLocation(birthPlace)}</option>
-              )}
-              {locations.map((l) => (
-                <option key={l.name} value={l.name}>
-                  {toTamilLocation(l.name)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">அட்சரேகை</label>
-            <input
-              type="number"
-              step="0.0001"
-              value={latitude}
-              onChange={(e) => setLatitude(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]"
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] text-[#C9C0AE]">தீர்க்கரேகை</label>
-            <input
-              type="number"
-              step="0.0001"
-              value={longitude}
-              onChange={(e) => setLongitude(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-1.5 text-xs text-[#FBF8F1]"
-            />
+            {showPlaceDropdown && placeSuggestions.length > 0 && (
+              <div className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-lg border border-[#D4AF37]/40 bg-[#0B1222] shadow-xl">
+                {placeSuggestions.map((loc) => (
+                  <button
+                    key={loc.name}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handlePlaceSelect(loc);
+                    }}
+                    className="block w-full border-b border-[#D4AF37]/10 px-3 py-1.5 text-left text-xs text-[#EAE2D0] hover:bg-[#121B31] hover:text-[#D4AF37]"
+                  >
+                    {toTamilLocation(loc.name)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {placeLookupWarning && (
+              <div className="mt-1 text-[10px] text-amber-300">{placeLookupWarning}</div>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-[11px] text-[#C9C0AE]">{t.common.method}</label>
@@ -391,10 +447,17 @@ export const JathagamPage: React.FC<Props> = ({
 
       {activeChart && (
         <>
+          {activeChart.birthTimeUnknown && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-3.5 text-xs text-amber-200">
+              {activeChart.limitationsNote ||
+                'பிறந்த நேரம் தெரியாததால் துல்லியமான இலக்கினம், பாவக நிலைகள் மற்றும் தசா புக்தி இருப்பு கணிக்கப்படவில்லை. தேதி மற்றும் பிறந்த இடத்தின் அடிப்படையில் இராசி, நட்சத்திரம் மற்றும் கிரக நிலைகள் மட்டுமே வழங்கப்பட்டுள்ளன.'}
+            </div>
+          )}
+
           {/* SUMMARY BANNER */}
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#D4AF37]/25 bg-[#0B1222] p-4 text-xs sm:grid-cols-4 lg:grid-cols-6">
             <div><span className="text-[#C9C0AE]">பெயர்:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.input.name}</div></div>
-            <div><span className="text-[#C9C0AE]">இலக்கினம்:</span><div className="font-semibold text-[#D4AF37]">{activeChart.lagna.signTamil}</div></div>
+            <div><span className="text-[#C9C0AE]">இலக்கினம்:</span><div className="font-semibold text-[#D4AF37]">{activeChart.birthTimeUnknown ? 'தெரியாது (நேரம் இல்லை)' : activeChart.lagna.signTamil}</div></div>
             <div><span className="text-[#C9C0AE]">இராசி:</span><div className="font-semibold text-[#FBF8F1]">{activeChart.moonSign.tamilName}</div></div>
             <div><span className="text-[#C9C0AE]">நட்சத்திரம்:</span><div className="font-semibold text-[#FBF8F1]">{toTamilNakshatra(activeChart.panchangamAtBirth.nakshatra)} (பாதம் {activeChart.panchangamAtBirth.nakshatraPada})</div></div>
             <div><span className="text-[#C9C0AE]">தமிழ் தேதி:</span><div className="font-semibold text-[#FBF8F1]">{toTamilMonth(activeChart.panchangamAtBirth.tamilMonth)} {activeChart.panchangamAtBirth.tamilDay}</div></div>

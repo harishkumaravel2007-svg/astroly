@@ -181,12 +181,14 @@ export const LoginPage: React.FC<Props> = ({ language, onLanguageChange, onLogin
         {mode === 'login' && (
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#EAE2D0]">{t.common.email}</label>
+              <label className="mb-1 block text-xs font-medium text-[#EAE2D0]">பயனர்பெயர் / மின்னஞ்சல்</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-2.5 h-4 w-4 text-[#D4AF37]/70" />
                 <input
-                  type="email"
+                  type="text"
                   required
+                  autoComplete="username"
+                  placeholder="பயனர்பெயர் அல்லது மின்னஞ்சல்"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full rounded-lg border border-[#D4AF37]/30 bg-[#070B16] py-2 pl-9 pr-3 text-sm text-[#FBF8F1] focus:border-[#D4AF37] focus:outline-none"

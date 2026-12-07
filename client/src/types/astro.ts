@@ -115,12 +115,15 @@ export interface JathagamData {
     gender?: string;
     birthDate: string;
     birthTime: string;
+    birthTimeUnknown?: boolean;
     birthPlace: string;
     latitude: number;
     longitude: number;
     timezone: string;
     calculationMethod: CalculationMethod;
   };
+  birthTimeUnknown?: boolean;
+  limitationsNote?: string;
   calculationMethod: CalculationMethod;
   ayanamsa: AyanamsaType;
   ayanamsaDeg: number;

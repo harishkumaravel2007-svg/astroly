@@ -20,6 +20,7 @@ import { LoginPage } from './pages/LoginPage';
 import { PanchangamPage } from './pages/PanchangamPage';
 import { PredictionsPage } from './pages/PredictionsPage';
 import { SharedChartPage } from './pages/SharedChartPage';
+import { SittingPasswordGate } from './components/SittingPasswordGate';
 import { extractTamilTerm } from './i18n/tamilLabels';
 import { apiRequest, getToken, openProtectedPdf, setToken } from './services/api';
 import {
@@ -44,9 +45,12 @@ function parseRouteFromLocation(): { shareToken: string | null; module: ModuleKe
   if (shareMatch?.[1]) {
     return { shareToken: decodeURIComponent(shareMatch[1]), module: 'dashboard' };
   }
-  const seg = path.replace(/^\//, '').toLowerCase() as ModuleKey;
-  if (VALID_MODULES.includes(seg)) {
-    return { shareToken: null, module: seg };
+  const seg = path.replace(/^\//, '').toLowerCase();
+  if (seg === 'sitting') {
+    return { shareToken: null, module: 'settings' };
+  }
+  if (VALID_MODULES.includes(seg as ModuleKey)) {
+    return { shareToken: null, module: seg as ModuleKey };
   }
   return { shareToken: null, module: 'dashboard' };
 }
@@ -57,6 +61,7 @@ export function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeModule, setActiveModule] = useState<ModuleKey>(initialRoute.module);
+  const [sittingUnlocked, setSittingUnlocked] = useState(false);
   const [historyStack, setHistoryStack] = useState<ModuleKey[]>([initialRoute.module]);
   const [historyIdx, setHistoryIdx] = useState<number>(0);
   const [language] = useState<AppLanguage>(() => {
@@ -84,6 +89,7 @@ export function App() {
       const nextMod: ModuleKey = ev.state?.module && VALID_MODULES.includes(ev.state.module)
         ? ev.state.module
         : route.module;
+      setSittingUnlocked(false);
       setActiveModule(nextMod);
       if (typeof ev.state?.idx === 'number') {
         setHistoryIdx(ev.state.idx);
@@ -96,6 +102,7 @@ export function App() {
   const navigateTo = (mod: ModuleKey) => {
     if (mod === activeModule && !shareToken) return;
     setShareToken(null);
+    setSittingUnlocked(false);
     setActiveModule(mod);
     const nextStack = [...historyStack.slice(0, historyIdx + 1), mod];
     const nextIdx = nextStack.length - 1;
@@ -308,7 +315,16 @@ export function App() {
       )}
       {activeModule === 'reports' && <ReportsPage language={language} />}
       {activeModule === 'customers' && <CustomersPage initialSearch={globalSearch} language={language} />}
-      {activeModule === 'settings' && <SettingsPage user={user} language={language} />}
+      {activeModule === 'settings' && (
+        sittingUnlocked ? (
+          <SettingsPage user={user} language={language} />
+        ) : (
+          <SittingPasswordGate
+            onUnlocked={() => setSittingUnlocked(true)}
+            onCancel={() => navigateTo('dashboard')}
+          />
+        )
+      )}
 
       <VoiceAssistantModal
         open={voiceOpen}

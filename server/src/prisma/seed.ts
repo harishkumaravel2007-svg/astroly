@@ -33,6 +33,33 @@ export async function seedDatabase() {
     prisma.user.count(),
   ]);
   if (existingRoles >= 9 && existingPerms >= permissionDefs.length && existingUsers >= 3) {
+    const [oldOwner, harishUser, sittingSetting, superAdminRole] = await Promise.all([
+      prisma.user.findFirst({ where: { name: 'Sri Sundaramurthy (Owner)' } }),
+      prisma.user.findUnique({ where: { email: 'harish@vakyaastro.com' } }),
+      prisma.setting.findUnique({ where: { key: 'sitting_password_hash' } }),
+      prisma.role.findUnique({ where: { name: 'SUPER_ADMIN' } }),
+    ]);
+    if (oldOwner) {
+      await prisma.user.update({ where: { id: oldOwner.id }, data: { name: 'குமாரவேல் ஆறுமுகம்' } });
+    }
+    if (!harishUser && superAdminRole) {
+      const harishHash = await bcrypt.hash('2007', 10);
+      await prisma.user.create({
+        data: {
+          email: 'harish@vakyaastro.com',
+          name: 'harish',
+          passwordHash: harishHash,
+          roleId: superAdminRole.id,
+          languagePref: 'ta',
+        },
+      });
+    }
+    if (!sittingSetting) {
+      const sHash = await bcrypt.hash('2257', 10);
+      await prisma.setting.create({
+        data: { key: 'sitting_password_hash', valueJson: JSON.stringify({ hash: sHash }) },
+      });
+    }
     return;
   }
 
@@ -184,6 +211,31 @@ export async function seedDatabase() {
       },
     });
   }
+
+  // Ensure primary user account 'harish' exists (non-destructive upsert)
+  const harishPassHash = await bcrypt.hash('2007', 10);
+  await prisma.user.upsert({
+    where: { email: 'harish@vakyaastro.com' },
+    update: {},
+    create: {
+      email: 'harish@vakyaastro.com',
+      name: 'harish',
+      passwordHash: harishPassHash,
+      roleId: roles['SUPER_ADMIN'],
+      languagePref: 'ta',
+    },
+  });
+
+  // Ensure initial Sitting password hash ('2257') exists (non-destructive upsert)
+  const sittingHash = await bcrypt.hash('2257', 10);
+  await prisma.setting.upsert({
+    where: { key: 'sitting_password_hash' },
+    update: {},
+    create: {
+      key: 'sitting_password_hash',
+      valueJson: JSON.stringify({ hash: sittingHash }),
+    },
+  });
 
   // Default Settings
   await prisma.setting.upsert({

@@ -224,8 +224,12 @@ export async function generateJathagamPdfKit(chart: JathagamResult, language: Pd
     writeSectionHeading(doc, 'ஜெனன ஜாதக முகப்பு விவரம்', hasTamilFont);
     writeLine(doc, `பிறந்த ஊர்: ${chart.input.birthPlace}`, hasTamilFont, { size: 11 });
     writeLine(doc, `ஜாதகர் பெயர்: ${chart.input.name}`, hasTamilFont, { size: 12, color: '#78350F' });
-    writeLine(doc, `பிறந்த தேதி: ${chart.input.birthDate}   |   பிறந்த நேரம்: ${chart.input.birthTime}`, hasTamilFont, { size: 11 });
-    writeLine(doc, `ஜென்ம இலக்கினம்: ${chart.lagna.signTamil} (${chart.lagna.degreeFormatted})`, hasTamilFont, { size: 11 });
+    writeLine(doc, `பிறந்த தேதி: ${chart.input.birthDate}   |   பிறந்த நேரம்: ${chart.birthTimeUnknown ? 'தெரியாது' : chart.input.birthTime}`, hasTamilFont, { size: 11 });
+    if (chart.birthTimeUnknown && chart.limitationsNote) {
+      writeLine(doc, `முக்கியக் குறிப்பு: ${chart.limitationsNote}`, hasTamilFont, { size: 10, color: '#B45309' });
+    } else {
+      writeLine(doc, `ஜென்ம இலக்கினம்: ${chart.lagna.signTamil} (${chart.lagna.degreeFormatted})`, hasTamilFont, { size: 11 });
+    }
     writeLine(doc, `ஜென்ம இராசி: ${chart.moonSign.tamilName}   |   நட்சத்திரம்: ${prof.nakTamil} (பாதம் ${chart.panchangamAtBirth.nakshatraPada})`, hasTamilFont, { size: 11 });
     writeLine(doc, `கணித முறை: ${chart.calculationMethod === 'VAKYA' ? 'பாரம்பரிய வாக்கிய பஞ்சாங்கம்' : 'திருக்கணித பஞ்சாங்கம்'}`, hasTamilFont, { size: 10 });
     doc.moveDown(2);

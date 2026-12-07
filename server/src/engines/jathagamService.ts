@@ -16,6 +16,7 @@ export interface JathagamInput {
   gender?: string;
   birthDate: string; // YYYY-MM-DD
   birthTime: string; // HH:mm or HH:mm:ss
+  birthTimeUnknown?: boolean;
   birthPlace: string;
   latitude: number;
   longitude: number;
@@ -67,6 +68,8 @@ export interface MahaDasha {
 
 export interface JathagamResult {
   input: JathagamInput;
+  birthTimeUnknown?: boolean;
+  limitationsNote?: string;
   calculationMethod: CalculationMethod;
   ayanamsa: AyanamsaType;
   ayanamsaDeg: number;
@@ -280,9 +283,17 @@ function parseBirthDateTimeUtc(dateStr: string, timeStr: string, longitude: numb
 }
 
 export function generateJathagam(input: JathagamInput): JathagamResult {
+  const isTimeUnknown = Boolean(input.birthTimeUnknown) || !input.birthTime?.trim();
+  const effectiveTime = isTimeUnknown ? '12:00:00' : input.birthTime;
+  const effectiveInput: JathagamInput = {
+    ...input,
+    birthTime: isTimeUnknown ? 'தெரியாது' : input.birthTime,
+    birthTimeUnknown: isTimeUnknown,
+  };
+
   const ayanamsa: AyanamsaType =
     input.ayanamsa ?? (input.calculationMethod === 'VAKYA' ? 'VAKYA_TRADITIONAL' : 'LAHIRI');
-  const birthUtc = parseBirthDateTimeUtc(input.birthDate, input.birthTime, input.longitude);
+  const birthUtc = parseBirthDateTimeUtc(input.birthDate, effectiveTime, input.longitude);
 
   const planetCalc =
     input.calculationMethod === 'VAKYA'
@@ -298,7 +309,7 @@ export function generateJathagam(input: JathagamInput): JathagamResult {
 
   const panchangam = calculatePanchangam({
     date: input.birthDate,
-    time: input.birthTime.slice(0, 5),
+    time: effectiveTime.slice(0, 5),
     locationName: input.birthPlace,
     latitude: input.latitude,
     longitude: input.longitude,
@@ -496,7 +507,11 @@ export function generateJathagam(input: JathagamInput): JathagamResult {
   const dashas = computeVimshottariDashas(birthUtc, moon.longitude);
 
   return {
-    input,
+    input: effectiveInput,
+    birthTimeUnknown: isTimeUnknown,
+    limitationsNote: isTimeUnknown
+      ? 'பிறந்த நேரம் தெரியாததால் துல்லியமான இலக்கினம், பாவக நிலைகள் மற்றும் தசா புக்தி இருப்பு கணிக்கப்படவில்லை. பிறந்த தேதி மற்றும் இடத்தின் அடிப்படையில் கிரக நிலைகள், இராசி மற்றும் நட்சத்திரம் மட்டுமே வழங்கப்பட்டுள்ளன.'
+      : undefined,
     calculationMethod: input.calculationMethod,
     ayanamsa,
     ayanamsaDeg: Number(ayanamsaDeg.toFixed(4)),

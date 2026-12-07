@@ -51,6 +51,7 @@ import {
   extractBirthDetailsFromDocument,
   transcribeAndParseTamilVoice,
 } from './services/horoscopeInputService.js';
+import { resolveBirthPlaceCoordinates, searchLocations } from './services/locationService.js';
 import {
   buildOtpAuthUri,
   generateBase32Secret,
@@ -290,6 +291,16 @@ app.get('/api/locations', (_req, res) => {
   res.json({ locations: PRESET_LOCATIONS });
 });
 
+app.get('/api/locations/search', async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  const locations = await searchLocations(q);
+  res.json({
+    locations,
+    found: locations.length > 0,
+    message: locations.length === 0 ? 'பிறந்த இடத்தைக் கண்டறிய முடியவில்லை. இடத்தின் பெயரை உள்ளிடவும்.' : undefined,
+  });
+});
+
 // ==========================================
 // AUTHENTICATION, SESSIONS, LOCKOUT, OTP & 2FA
 // ==========================================
@@ -310,19 +321,23 @@ const recoveryRateLimiter = rateLimit({
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().min(1).optional(),
+  username: z.string().min(1).optional(),
   password: z.string().min(4),
   totpCode: z.string().optional(),
   recoveryCode: z.string().optional(),
   deviceInfo: z.string().optional(),
-});
+}).refine((d) => Boolean((d.email || d.username || '').trim()), 'Username or email is required');
 
 app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  const user = await prisma.user.findUnique({
-    where: { email: parsed.data.email },
+  const identifier = (parsed.data.email || parsed.data.username || '').trim();
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [{ email: identifier }, { name: identifier }],
+    },
     include: { role: { include: { permissions: { include: { permission: true } } } } },
   });
 
@@ -825,10 +840,11 @@ const jathagamSchema = z.object({
   name: z.string().min(1),
   gender: z.string().optional(),
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  birthTime: z.string().min(4),
+  birthTime: z.string().optional().default(''),
+  birthTimeUnknown: z.boolean().optional().default(false),
   birthPlace: z.string().min(1),
-  latitude: z.number(),
-  longitude: z.number(),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
   timezone: z.string().default('Asia/Kolkata'),
   ayanamsa: z.enum(['LAHIRI', 'VAKYA_TRADITIONAL', 'RAMAN', 'KP']).optional(),
   calculationMethod: z.enum(['VAKYA', 'DRIK']).default('VAKYA'),
@@ -838,7 +854,25 @@ app.post('/api/jathagam/generate', requireAuth, requirePermission('horoscopes:wr
   const parsed = jathagamSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  const chart = generateJathagam(parsed.data);
+  const isTimeUnknown = Boolean(parsed.data.birthTimeUnknown) || !parsed.data.birthTime?.trim();
+  let lat = parsed.data.latitude;
+  let lon = parsed.data.longitude;
+  let tz = parsed.data.timezone;
+  if (typeof lat !== 'number' || typeof lon !== 'number' || Number.isNaN(lat) || Number.isNaN(lon)) {
+    const resolvedLoc = await resolveBirthPlaceCoordinates(parsed.data.birthPlace);
+    lat = resolvedLoc.latitude;
+    lon = resolvedLoc.longitude;
+    tz = resolvedLoc.timezone || tz;
+  }
+
+  const chart = generateJathagam({
+    ...parsed.data,
+    birthTime: isTimeUnknown ? '' : parsed.data.birthTime,
+    birthTimeUnknown: isTimeUnknown,
+    latitude: lat,
+    longitude: lon,
+    timezone: tz,
+  });
   let savedChartId: string | null = null;
   let savedCustomerId: string | null = parsed.data.customerId ?? null;
 
@@ -866,11 +900,11 @@ app.post('/api/jathagam/generate', requireAuth, requirePermission('horoscopes:wr
       data: {
         customerId: savedCustomerId,
         birthDate: parsed.data.birthDate,
-        birthTime: parsed.data.birthTime,
+        birthTime: isTimeUnknown ? 'தெரியாது' : parsed.data.birthTime,
         birthPlace: parsed.data.birthPlace,
-        latitude: parsed.data.latitude,
-        longitude: parsed.data.longitude,
-        timezone: parsed.data.timezone,
+        latitude: lat,
+        longitude: lon,
+        timezone: tz,
         ayanamsa: chart.ayanamsa,
         calculationMethod: chart.calculationMethod,
       },
@@ -1126,7 +1160,25 @@ app.post('/api/marriage/match', requireAuth, requirePermission('marriage:match')
   const parsed = marriageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  const result = evaluateMarriageMatching(parsed.data.bride, parsed.data.groom);
+  const resolveInput = async (inp: z.infer<typeof jathagamSchema>) => {
+    let lat = inp.latitude;
+    let lon = inp.longitude;
+    let tz = inp.timezone;
+    if (typeof lat !== 'number' || typeof lon !== 'number' || Number.isNaN(lat) || Number.isNaN(lon)) {
+      const r = await resolveBirthPlaceCoordinates(inp.birthPlace);
+      lat = r.latitude;
+      lon = r.longitude;
+      tz = r.timezone || tz;
+    }
+    return { ...inp, latitude: lat, longitude: lon, timezone: tz };
+  };
+
+  const [brideInput, groomInput] = await Promise.all([
+    resolveInput(parsed.data.bride),
+    resolveInput(parsed.data.groom),
+  ]);
+
+  const result = evaluateMarriageMatching(brideInput, groomInput);
   let reportId: string | null = null;
 
   if (parsed.data.saveToDatabase !== false) {
@@ -1498,8 +1550,73 @@ app.get('/api/reports', requireAuth, requirePermission('reports:read'), async (r
 app.get('/api/settings', requireAuth, async (_req, res) => {
   const rows = await prisma.setting.findMany();
   const settings: Record<string, unknown> = {};
-  for (const r of rows) settings[r.key] = JSON.parse(r.valueJson);
+  for (const r of rows) {
+    if (r.key === 'sitting_password_hash' || r.key === 'revoked_share_tokens') continue;
+    settings[r.key] = JSON.parse(r.valueJson);
+  }
   res.json({ settings });
+});
+
+app.post('/api/sitting/verify', requireAuth, async (req, res) => {
+  const parsed = z.object({ password: z.string().min(1) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'சிட்டிங் கடவுச்சொல்லை உள்ளிடுக' });
+
+  let row = await prisma.setting.findUnique({ where: { key: 'sitting_password_hash' } });
+  if (!row) {
+    const hash = await bcrypt.hash('2257', 10);
+    row = await prisma.setting.create({
+      data: { key: 'sitting_password_hash', valueJson: JSON.stringify({ hash }) },
+    });
+  }
+
+  let storedHash = '';
+  try {
+    storedHash = JSON.parse(row.valueJson)?.hash || '';
+  } catch {
+    storedHash = '';
+  }
+  const ok = storedHash ? await bcrypt.compare(parsed.data.password, storedHash) : false;
+  if (!ok) {
+    await logAudit(req.user!.id, 'SITTING_UNLOCK_FAILED', 'Setting', 'sitting', 'Invalid sitting password', req.ip);
+    return res.status(401).json({ error: 'கடவுச்சொல் தவறாக உள்ளது' });
+  }
+
+  const sittingToken = signSessionToken({
+    id: req.user!.id,
+    email: req.user!.email,
+    name: req.user!.name,
+    role: req.user!.role,
+  });
+  await logAudit(req.user!.id, 'SITTING_UNLOCKED', 'Setting', 'sitting', 'Sitting module unlocked', req.ip);
+  res.json({ unlocked: true, sittingToken });
+});
+
+app.put('/api/sitting/password', requireAuth, requirePermission('settings:manage'), async (req, res) => {
+  const parsed = z
+    .object({
+      currentPassword: z.string().min(1),
+      newPassword: z.string().min(4).max(64),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'புதிய கடவுச்சொல் குறைந்தது 4 எழுத்துகள் இருக்க வேண்டும்.' });
+  }
+
+  const row = await prisma.setting.findUnique({ where: { key: 'sitting_password_hash' } });
+  const storedHash = row ? JSON.parse(row.valueJson)?.hash || '' : '';
+  const ok = storedHash ? await bcrypt.compare(parsed.data.currentPassword, storedHash) : false;
+  if (!ok) {
+    return res.status(401).json({ error: 'தற்போதைய சிட்டிங் கடவுச்சொல் தவறாக உள்ளது' });
+  }
+
+  const newHash = await bcrypt.hash(parsed.data.newPassword, 10);
+  await prisma.setting.upsert({
+    where: { key: 'sitting_password_hash' },
+    update: { valueJson: JSON.stringify({ hash: newHash }) },
+    create: { key: 'sitting_password_hash', valueJson: JSON.stringify({ hash: newHash }) },
+  });
+  await logAudit(req.user!.id, 'CHANGE_SITTING_PASSWORD', 'Setting', 'sitting', 'Sitting password updated by admin', req.ip);
+  res.json({ updated: true, message: 'சிட்டிங் கடவுச்சொல் வெற்றிகரமாக மாற்றப்பட்டது.' });
 });
 
 app.put('/api/settings', requireAuth, requirePermission('settings:manage'), async (req, res) => {

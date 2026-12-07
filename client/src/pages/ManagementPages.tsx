@@ -215,6 +215,26 @@ export const SettingsPage: React.FC<{ user: UserProfile; language?: AppLanguage 
     user.permissions?.includes('customers:read') ||
     user.permissions?.includes('reports:read');
   const isAdmin = isOwner || user.permissions?.includes('audit:read') || canManageEmployees;
+  const canManageSitting = isOwner || user.permissions?.includes('settings:manage');
+  const [sittingCurrPwd, setSittingCurrPwd] = useState('');
+  const [sittingNewPwd, setSittingNewPwd] = useState('');
+  const [sittingPwdMsg, setSittingPwdMsg] = useState('');
+
+  const handleChangeSittingPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSittingPwdMsg('');
+    try {
+      const res = await apiRequest<{ message?: string }>('/sitting/password', {
+        method: 'PUT',
+        body: JSON.stringify({ currentPassword: sittingCurrPwd, newPassword: sittingNewPwd }),
+      });
+      setSittingCurrPwd('');
+      setSittingNewPwd('');
+      setSittingPwdMsg(res.message || 'சிட்டிங் கடவுச்சொல் வெற்றிகரமாக மாற்றப்பட்டது.');
+    } catch (err: any) {
+      setSittingPwdMsg(err?.message || 'சிட்டிங் கடவுச்சொல்லை மாற்ற முடியவில்லை.');
+    }
+  };
 
   const refreshUsers = () => {
     if (!canManageEmployees) return;
@@ -482,6 +502,42 @@ export const SettingsPage: React.FC<{ user: UserProfile; language?: AppLanguage 
       {isOwner && <LicenseManagementPanel />}
 
       {canAccessStorage && <SupabaseStoragePanel isOwner={isOwner} customers={customers} />}
+
+      {canManageSitting && (
+        <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-5 space-y-3">
+          <div className="text-xs font-semibold text-[#D4AF37]">சிட்டிங் பாதுகாப்புக் கடவுச்சொல் மாற்றம் (நிர்வாகி)</div>
+          {sittingPwdMsg && (
+            <div className="rounded-lg border border-[#D4AF37]/30 bg-[#121B31] p-2.5 text-xs text-[#EAE2D0]">
+              {sittingPwdMsg}
+            </div>
+          )}
+          <form onSubmit={handleChangeSittingPassword} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input
+              type="password"
+              required
+              value={sittingCurrPwd}
+              onChange={(e) => setSittingCurrPwd(e.target.value)}
+              placeholder="தற்போதைய சிட்டிங் கடவுச்சொல்"
+              className="rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-2 text-xs text-[#FBF8F1]"
+            />
+            <input
+              type="password"
+              required
+              minLength={4}
+              value={sittingNewPwd}
+              onChange={(e) => setSittingNewPwd(e.target.value)}
+              placeholder="புதிய சிட்டிங் கடவுச்சொல்"
+              className="rounded-lg border border-[#D4AF37]/25 bg-[#070B16] px-3 py-2 text-xs text-[#FBF8F1]"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#070B16]"
+            >
+              கடவுச்சொல்லை மாற்றுக
+            </button>
+          </form>
+        </div>
+      )}
 
       {isAdmin && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

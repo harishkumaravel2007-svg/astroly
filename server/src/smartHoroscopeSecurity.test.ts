@@ -145,4 +145,57 @@ describe('Smart Horoscope Input, Voice/OCR & Secure Sharing', () => {
     const pageMatches = pdfBuf.toString('latin1').match(/\/Type\s*\/Page\b/g) || [];
     expect(pageMatches.length).toBeGreaterThanOrEqual(40);
   });
+
+  it('supports login with harish/2007, Sitting 2257 verification, searchable village/city location, and unknown birth time', async () => {
+    const harishLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'harish', password: '2007' });
+    expect(harishLogin.status).toBe(200);
+    expect(harishLogin.body.token).toBeTruthy();
+    expect(harishLogin.body.user.passwordHash).toBeUndefined();
+
+    // Sitting password wrong -> 401
+    const badSitting = await request(app)
+      .post('/api/sitting/verify')
+      .set('Authorization', `Bearer ${harishLogin.body.token}`)
+      .send({ password: '9999' });
+    expect(badSitting.status).toBe(401);
+
+    // Sitting password 2257 -> 200
+    const goodSitting = await request(app)
+      .post('/api/sitting/verify')
+      .set('Authorization', `Bearer ${harishLogin.body.token}`)
+      .send({ password: '2257' });
+    expect(goodSitting.status).toBe(200);
+    expect(goodSitting.body.unlocked).toBe(true);
+
+    // Settings API never leaks sitting_password_hash
+    const settingsRes = await request(app)
+      .get('/api/settings')
+      .set('Authorization', `Bearer ${harishLogin.body.token}`);
+    expect(settingsRes.status).toBe(200);
+    expect(settingsRes.body.settings.sitting_password_hash).toBeUndefined();
+
+    // Searchable location endpoint resolves Tamil Nadu village/town
+    const locRes = await request(app).get('/api/locations/search?q=தேனி');
+    expect(locRes.status).toBe(200);
+    expect(locRes.body.found).toBe(true);
+
+    // Unknown birth time & manual village without lat/lng works
+    const noTimeChart = await request(app)
+      .post('/api/jathagam/generate')
+      .set('Authorization', `Bearer ${harishLogin.body.token}`)
+      .send({
+        name: 'லத்திகா சரண்',
+        gender: 'Female',
+        birthDate: '2018-05-27',
+        birthTimeUnknown: true,
+        birthPlace: 'ஆரைச்சாமிபுரம், கரூர்',
+        calculationMethod: 'VAKYA',
+        saveToDatabase: false,
+      });
+    expect(noTimeChart.status).toBe(200);
+    expect(noTimeChart.body.chart.birthTimeUnknown).toBe(true);
+    expect(noTimeChart.body.chart.limitationsNote).toBeTruthy();
+  });
 });
